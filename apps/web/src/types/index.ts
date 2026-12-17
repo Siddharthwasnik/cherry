@@ -9,6 +9,7 @@ import type {
   DateType,
   OpportunityCategory,
   RecruitmentStatus,
+  Relaxations,
 } from "@cherry/shared";
 
 export type {
@@ -107,6 +108,61 @@ export interface EligibilityEvaluation {
   checks: EligibilityCheck[];
   ageOnCutoff: number | null;
   effectiveAgeLimits: { minAge: number | null; maxAge: number | null } | null;
+}
+
+export interface RuleVersion {
+  id: string;
+  version: number;
+  notificationRef: string | null;
+  isActive: boolean;
+  ageCutoffDate: string | null;
+  minAge: number | null;
+  maxAge: number | null;
+  relaxations: Relaxations | null;
+  allowedDegrees: string[];
+  allowedBranches: string[];
+  minPercentage: number | null;
+  allowFinalYear: boolean;
+  maxActiveBacklogs: number | null;
+  minExperienceMonths: number | null;
+  domicileRequired: string | null;
+  requiresStrictDuration: boolean;
+  source: string | null;
+  verifiedBy: string | null;
+  notes: string | null;
+  createdAt: string;
+}
+
+export interface AuthResponse {
+  user: User;
+}
+
+export interface OpportunityListResponse {
+  items: Opportunity[];
+  page: number;
+  limit: number;
+  total: number;
+  totalIsCapped?: boolean;
+}
+
+export interface EligibilityResponse {
+  opportunity: { id: string; title: string; organization: string };
+  ruleVersion: RuleVersion | null;
+  evaluation: EligibilityEvaluation;
+}
+
+export interface EligibilityIndexItem {
+  opportunity: Pick<
+    Opportunity,
+    "id" | "title" | "organization" | "category" | "recruitmentStatus"
+  >;
+  activeRuleVersion: number | null;
+  evaluation: EligibilityEvaluation;
+}
+
+export interface EligibilityIndexResponse {
+  items: EligibilityIndexItem[];
+  total: number;
 }
 
 export interface DashboardResponse {

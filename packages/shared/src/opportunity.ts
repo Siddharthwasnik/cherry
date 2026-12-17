@@ -55,3 +55,4 @@ export type UpdateOpportunityInput = z.infer<typeof updateOpportunitySchema>;
 export type RecruitmentDateInput = z.infer<typeof recruitmentDateInput>;
 export type UpdateDateInput = z.infer<typeof updateDateSchema>;
 export type OpportunityListQuery = z.infer<typeof listQuerySchema>;
+export type OpportunityListQueryInput = z.input<typeof listQuerySchema>;
