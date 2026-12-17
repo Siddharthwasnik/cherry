@@ -4,6 +4,7 @@ import express from "express";
 import helmet from "helmet";
 import { env } from "./config/env";
 import { errorHandler } from "./middleware/errorHandler";
+import { originCheck } from "./middleware/originCheck";
 import { piiSafeLogger } from "./middleware/piiSafeLogger";
 import { ApiErrors } from "./utils/errors";
 import { authRouter } from "./routes/auth.routes";
@@ -15,6 +16,7 @@ import { profileRouter } from "./routes/profile.routes";
 export function createApp() {
   const app = express();
 
+  app.set("trust proxy", env.TRUST_PROXY);
   app.use(helmet());
   app.use(
     cors({
@@ -22,9 +24,10 @@ export function createApp() {
       credentials: true,
     })
   );
+  app.use(piiSafeLogger);
+  app.use(originCheck);
   app.use(express.json({ limit: "1mb" }));
   app.use(cookieParser());
-  app.use(piiSafeLogger);
 
   app.get("/api/v1/health", (_req, res) => {
     res.json({ status: "ok", service: "cherry-api" });

@@ -81,6 +81,56 @@ async function getProfileOrThrow(userId: string) {
   return profile;
 }
 
+// Index for the eligibility page: evaluates every opportunity of the signed-in
+// user against their active rule version in one request (up to 200).
+eligibilityRouter.get(
+  "/",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const userId = getUserId(req);
+    const profile = await getProfileOrThrow(userId);
+
+    const opportunities = await prisma.opportunity.findMany({
+      where: { userId },
+      select: {
+        id: true,
+        title: true,
+        organization: true,
+        category: true,
+        recruitmentStatus: true,
+        eligibilityRule: {
+          where: { isActive: true },
+          orderBy: { version: "desc" },
+          take: 1,
+        },
+      },
+      orderBy: { updatedAt: "desc" },
+      take: 200,
+    });
+
+    const candidate = toCandidateInput(profile);
+
+    const items = opportunities.map((opportunity) => {
+      const rule = opportunity.eligibilityRule[0];
+      return {
+        opportunity: {
+          id: opportunity.id,
+          title: opportunity.title,
+          organization: opportunity.organization,
+          category: opportunity.category,
+          recruitmentStatus: opportunity.recruitmentStatus,
+        },
+        activeRuleVersion: rule?.version ?? null,
+        evaluation: rule
+          ? evaluateEligibility(toRuleInput(rule), candidate)
+          : missingRuleEvaluation(),
+      };
+    });
+
+    res.json({ items, total: items.length });
+  })
+);
+
 eligibilityRouter.get(
   "/:opportunityId",
   requireAuth,

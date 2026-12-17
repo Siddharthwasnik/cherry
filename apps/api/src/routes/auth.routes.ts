@@ -1,10 +1,11 @@
-import { loginSchema, registerSchema } from "@cherry/shared";
+import { changePasswordSchema, loginSchema, registerSchema } from "@cherry/shared";
 import bcrypt from "bcryptjs";
 import { Router } from "express";
 import { prisma } from "../lib/prisma";
 import { getUserId, requireAuth } from "../middleware/auth";
+import { createAuthRateLimit } from "../middleware/rateLimit";
 import { serializeUser } from "../services/dto";
-import { ApiErrors, asyncHandler } from "../utils/errors";
+import { ApiError, ApiErrors, asyncHandler } from "../utils/errors";
 import {
   AUTH_COOKIE,
   authCookieOptions,
@@ -16,12 +17,17 @@ export const authRouter = Router();
 
 const BCRYPT_ROUNDS = 12;
 
+const registerRateLimit = createAuthRateLimit("register");
+const loginRateLimit = createAuthRateLimit("login");
+const passwordRateLimit = createAuthRateLimit("password");
+
 // Used to keep login timing roughly constant whether or not the email exists,
 // so the endpoint cannot be used to enumerate accounts.
 const DUMMY_PASSWORD_HASH = bcrypt.hashSync("cherry-dummy-password", BCRYPT_ROUNDS);
 
 authRouter.post(
   "/register",
+  registerRateLimit,
   asyncHandler(async (req, res) => {
     const body = registerSchema.parse(req.body);
 
@@ -61,6 +67,7 @@ authRouter.post(
 
 authRouter.post(
   "/login",
+  loginRateLimit,
   asyncHandler(async (req, res) => {
     const body = loginSchema.parse(req.body);
 
@@ -95,6 +102,50 @@ authRouter.post("/logout", (_req, res) => {
   res.clearCookie(AUTH_COOKIE, clearedAuthCookieOptions());
   res.status(204).send();
 });
+
+authRouter.put(
+  "/password",
+  passwordRateLimit,
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const userId = getUserId(req);
+    const body = changePasswordSchema.parse(req.body);
+
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { passwordHash: true },
+    });
+
+    if (!user) {
+      throw ApiErrors.unauthorized("Session no longer valid");
+    }
+
+    const passwordMatches = await bcrypt.compare(body.currentPassword, user.passwordHash);
+    if (!passwordMatches) {
+      throw new ApiError(400, "INVALID_CURRENT_PASSWORD", "Current password is incorrect");
+    }
+
+    const passwordHash = await bcrypt.hash(body.newPassword, BCRYPT_ROUNDS);
+    await prisma.user.update({ where: { id: userId }, data: { passwordHash } });
+
+    res.status(204).send();
+  })
+);
+
+// DPDP Act 2023 erasure: deleting the user cascades to the candidate profile,
+// opportunities, recruitment dates and eligibility rule versions.
+authRouter.delete(
+  "/me",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const userId = getUserId(req);
+
+    await prisma.user.deleteMany({ where: { id: userId } });
+
+    res.clearCookie(AUTH_COOKIE, clearedAuthCookieOptions());
+    res.status(204).send();
+  })
+);
 
 authRouter.get(
   "/me",

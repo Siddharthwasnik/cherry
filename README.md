@@ -84,6 +84,8 @@ Both dev scripts build `@cherry/shared` first. If you change a schema in `packag
 
 - **Never commit `.env` files or secrets.** `.gitignore` excludes `.env`, `.env.*` (except `.env.example`), `node_modules`, build output and coverage. If a database password is ever committed, rotate it immediately.
 - Sensitive candidate fields (DOB, category, disability status, income, certificates) require recorded DPDP Act 2023 consent before storage and are never written to logs or error payloads. The request logger intentionally logs only method, path (without query string), status and duration.
+- Auth endpoints (`login`, `register`, `password`) are rate-limited per client IP (10 requests / 15 minutes, sliding window, in-memory — single-instance only). State-changing requests are rejected when an `Origin`/`Referer` header is present and does not match `CLIENT_URL`. Set `TRUST_PROXY=true` only when running behind a trusted reverse proxy so per-client IPs are used.
+- Users can erase their account and all associated data via `DELETE /api/v1/auth/me` (DPDP erasure; cascades to profile, opportunities, dates and rule versions).
 - Uploaded documents (future phases) must be stored privately and served via short-lived signed URLs only.
 - Recruitment dates marked `expected` are estimates and are always displayed as such. Only verified data may be marked `confirmed`.
 - Rules with `verifiedBy: null` (unverified templates, including seeded ones) can only produce a `needs_review` verdict, never a confident `eligible` result.

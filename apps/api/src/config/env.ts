@@ -7,6 +7,12 @@ const envSchema = z.object({
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
   JWT_SECRET: z.string().min(32, "JWT_SECRET must be at least 32 characters"),
   CLIENT_URL: z.string().url().default("http://localhost:3000"),
+  // Opt-in only: trust X-Forwarded-For for client IPs (required behind a
+  // reverse proxy so rate limiting applies per client, not per proxy).
+  TRUST_PROXY: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((value) => value === "true"),
   COOKIE_DOMAIN: z.string().min(1).optional(),
 });
 

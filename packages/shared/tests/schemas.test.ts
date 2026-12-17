@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  changePasswordSchema,
   dateOnlySchema,
   profileSchema,
   registerSchema,
@@ -46,6 +47,33 @@ describe("shared profile schema", () => {
     expect(profileSchema.safeParse({ dateOfBirth: "2000-01-15" }).success).toBe(true);
     expect(profileSchema.safeParse({ userId: "hack" }).success).toBe(false);
     expect(profileSchema.safeParse({ dateOfBirth: "2000-02-30" }).success).toBe(false);
+  });
+});
+
+describe("shared password change schema", () => {
+  it("requires the new password to satisfy the password policy", () => {
+    expect(
+      changePasswordSchema.safeParse({ currentPassword: "OldPass1", newPassword: "short" })
+        .success
+    ).toBe(false);
+  });
+
+  it("rejects reusing the current password and unknown fields", () => {
+    expect(
+      changePasswordSchema.safeParse({ currentPassword: "SamePass1", newPassword: "SamePass1" })
+        .success
+    ).toBe(false);
+    expect(
+      changePasswordSchema.safeParse({
+        currentPassword: "OldPass1",
+        newPassword: "NewPass12",
+        userId: "x",
+      }).success
+    ).toBe(false);
+    expect(
+      changePasswordSchema.safeParse({ currentPassword: "OldPass1", newPassword: "NewPass12" })
+        .success
+    ).toBe(true);
   });
 });
 
