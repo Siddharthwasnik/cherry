@@ -7,11 +7,21 @@ import { cn } from "@/lib/cn";
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+type DialogSize = "sm" | "md" | "lg" | "xl";
+
+const SIZE_CLASSES: Record<DialogSize, string> = {
+  sm: "max-w-sm",
+  md: "max-w-lg",
+  lg: "max-w-2xl",
+  xl: "max-w-3xl",
+};
+
 interface DialogProps {
   open: boolean;
   onClose: () => void;
   title: string;
   description?: string;
+  size?: DialogSize;
   children: ReactNode;
   className?: string;
 }
@@ -20,7 +30,15 @@ interface DialogProps {
  * Accessible modal: Escape closes, focus moves into the panel on open and is
  * restored on close, and Tab cycles inside the panel.
  */
-export function Dialog({ open, onClose, title, description, children, className }: DialogProps) {
+export function Dialog({
+  open,
+  onClose,
+  title,
+  description,
+  size = "md",
+  children,
+  className,
+}: DialogProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const previouslyFocused = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
@@ -33,7 +51,11 @@ export function Dialog({ open, onClose, title, description, children, className 
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
     const panel = panelRef.current;
-    const initial = panel?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+    // Prefer an explicit initial focus target (e.g. the first form field or
+    // Cancel on a destructive confirm) over the dialog's close button.
+    const initial =
+      panel?.querySelector<HTMLElement>("[data-dialog-autofocus]") ??
+      panel?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
     initial?.focus();
 
     function onKeyDown(event: KeyboardEvent) {
@@ -92,7 +114,8 @@ export function Dialog({ open, onClose, title, description, children, className 
         aria-labelledby="dialog-title"
         aria-describedby={description ? "dialog-description" : undefined}
         className={cn(
-          "relative z-10 max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900",
+          "relative z-10 max-h-[90vh] w-full overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900",
+          SIZE_CLASSES[size],
           className
         )}
       >

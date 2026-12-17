@@ -50,6 +50,23 @@ export function parseWithSchema<Schema extends ZodTypeAny>(
   return { ok: false, errors: zodFieldErrors(result.error) };
 }
 
+/**
+ * Drops field errors for `key` (and nested keys like `key.0`) when the user
+ * edits that field, returning the same object when nothing changed.
+ */
+export function clearFieldErrorsFor(errors: FieldErrorMap, key: string): FieldErrorMap {
+  let changed = false;
+  const next: FieldErrorMap = {};
+  for (const [path, message] of Object.entries(errors)) {
+    if (path === key || path.startsWith(`${key}.`)) {
+      changed = true;
+      continue;
+    }
+    next[path] = message;
+  }
+  return changed ? next : errors;
+}
+
 /** True when a field error map has an entry whose key starts with `prefix`. */
 export function hasErrorsUnder(errors: FieldErrorMap, prefix: string): boolean {
   return Object.keys(errors).some((key) => key === prefix || key.startsWith(`${prefix}.`));
