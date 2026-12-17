@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { isValidDateOnly } from "../utils/dates";
 
 export const CANDIDATE_CATEGORIES = ["UR", "OBC_NCL", "SC", "ST", "EWS"] as const;
 export const COMPLETION_STATUSES = ["completed", "pursuing"] as const;
@@ -28,13 +27,6 @@ export const DATE_TYPES = [
   "custom",
 ] as const;
 
-export const dateOnlySchema = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, "Expected a date in YYYY-MM-DD format")
-  .refine(isValidDateOnly, "Not a valid calendar date");
-
-export const nullableDateOnlySchema = dateOnlySchema.nullable();
-
 export const candidateCategorySchema = z.enum(CANDIDATE_CATEGORIES);
 export const completionStatusSchema = z.enum(COMPLETION_STATUSES);
 export const opportunityCategorySchema = z.enum(OPPORTUNITY_CATEGORIES);
@@ -46,3 +38,10 @@ export const paginationSchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
 });
+
+export type CandidateCategory = z.infer<typeof candidateCategorySchema>;
+export type CompletionStatus = z.infer<typeof completionStatusSchema>;
+export type OpportunityCategory = z.infer<typeof opportunityCategorySchema>;
+export type RecruitmentStatus = z.infer<typeof recruitmentStatusSchema>;
+export type DateStatus = z.infer<typeof dateStatusSchema>;
+export type DateType = z.infer<typeof dateTypeSchema>;

@@ -1,6 +1,12 @@
-import { z } from "zod";
+import {
+  relaxationsSchema,
+  type AgeRelaxation,
+  type CandidateCategory,
+  type Relaxations,
+} from "@cherry/shared";
 import { calculateAgeOn } from "../utils/dates";
-import { CANDIDATE_CATEGORIES } from "../validators/enums";
+
+export type { AgeRelaxation, Relaxations };
 
 /**
  * Pure, data-driven eligibility evaluator.
@@ -11,31 +17,9 @@ import { CANDIDATE_CATEGORIES } from "../validators/enums";
  * unusable criteria degrade to `unverified` (needs manual review).
  */
 
-export type CandidateCategoryValue = (typeof CANDIDATE_CATEGORIES)[number];
+export type CandidateCategoryValue = CandidateCategory;
 export type CheckStatus = "pass" | "fail" | "unverified";
 export type EligibilityVerdict = "eligible" | "not_eligible" | "needs_review";
-
-/**
- * An age relaxation applies when every condition it declares matches.
- * Matching relaxations stack additively (e.g. OBC-NCL +3 and PwBD +10 => +13).
- */
-export const ageRelaxationSchema = z
-  .object({
-    category: z.enum(CANDIDATE_CATEGORIES).optional(),
-    pwbd: z.boolean().optional(),
-    years: z.number().int().min(0).max(30),
-  })
-  .refine((value) => value.category !== undefined || value.pwbd !== undefined, {
-    message: "A relaxation must target a category, PwBD status, or both",
-  });
-
-export const relaxationsSchema = z.object({
-  age: z.array(ageRelaxationSchema).default([]),
-  notes: z.string().max(500).optional(),
-});
-
-export type AgeRelaxation = z.infer<typeof ageRelaxationSchema>;
-export type Relaxations = z.infer<typeof relaxationsSchema>;
 
 export interface EligibilityCheck {
   rule: string;

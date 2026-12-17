@@ -3,15 +3,20 @@
   "version": "0.1.0",
   "private": true,
   "workspaces": [
+    "packages/*",
     "apps/api",
     "apps/web"
   ],
+  "overrides": {
+    "@types/express": "^4.17.21"
+  },
   "scripts": {
-    "dev:api": "npm run dev --workspace=apps/api",
-    "dev:web": "npm run dev --workspace=apps/web",
-    "build": "npm run build --workspace=apps/api && npm run build --workspace=apps/web",
-    "test": "npm run test --workspace=apps/api",
-    "lint": "npm run lint --workspace=apps/api && npm run lint --workspace=apps/web",
+    "build:shared": "npm run build --workspace=packages/shared",
+    "dev:api": "npm run build:shared && npm run dev --workspace=apps/api",
+    "dev:web": "npm run build:shared && npm run dev --workspace=apps/web",
+    "build": "npm run build:shared && npm run build --workspace=apps/api && npm run build --workspace=apps/web",
+    "test": "npm run build:shared && npm run test --workspace=packages/shared && npm run test --workspace=apps/api && npm run test --workspace=apps/web",
+    "lint": "npm run build:shared && npm run lint --workspace=packages/shared && npm run lint --workspace=apps/api && npm run lint --workspace=apps/web",
     "db:deploy": "npm run prisma:deploy --workspace=apps/api",
     "db:seed": "npm run prisma:seed --workspace=apps/api"
   }

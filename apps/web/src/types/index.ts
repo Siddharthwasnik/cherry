@@ -1,34 +1,24 @@
 // Client-side mirrors of the API DTOs (apps/api/src/services/dto.ts and
-// apps/api/src/services/eligibility.service.ts). Keep them in sync.
+// apps/api/src/services/eligibility.service.ts). Enum unions come from the
+// shared package so they cannot drift from the API's validation schemas.
 
-export type OpportunityCategory =
-  | "government_exam"
-  | "banking"
-  | "state_govt"
-  | "technical_govt"
-  | "private_it";
+import type {
+  CandidateCategory,
+  CompletionStatus,
+  DateStatus,
+  DateType,
+  OpportunityCategory,
+  RecruitmentStatus,
+} from "@cherry/shared";
 
-export type RecruitmentStatus =
-  | "upcoming"
-  | "open"
-  | "closed"
-  | "exam_scheduled"
-  | "result_awaited"
-  | "archived";
-
-export type DateStatus = "expected" | "announced" | "confirmed" | "revised";
-
-export type DateType =
-  | "notification_release"
-  | "application_start"
-  | "application_end"
-  | "exam_date"
-  | "result_date"
-  | "custom";
-
-export type CandidateCategory = "UR" | "OBC_NCL" | "SC" | "ST" | "EWS";
-
-export type CompletionStatus = "completed" | "pursuing";
+export type {
+  CandidateCategory,
+  CompletionStatus,
+  DateStatus,
+  DateType,
+  OpportunityCategory,
+  RecruitmentStatus,
+};
 
 export type EligibilityVerdict = "eligible" | "not_eligible" | "needs_review";
 

@@ -1,3 +1,7 @@
+import { isValidDateOnly } from "@cherry/shared";
+
+export { isValidDateOnly };
+
 /**
  * Recruitment dates are calendar dates (PostgreSQL DATE), not instants.
  * They are always interpreted in IST (Asia/Kolkata) and stored as UTC
@@ -5,23 +9,6 @@
  */
 export const IST_OFFSET_MINUTES = 330;
 const IST_OFFSET_MS = IST_OFFSET_MINUTES * 60 * 1000;
-const DATE_ONLY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
-
-export function isValidDateOnly(value: string): boolean {
-  const match = DATE_ONLY_PATTERN.exec(value);
-  if (!match) return false;
-
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  const candidate = new Date(Date.UTC(year, month - 1, day));
-
-  return (
-    candidate.getUTCFullYear() === year &&
-    candidate.getUTCMonth() === month - 1 &&
-    candidate.getUTCDate() === day
-  );
-}
 
 /** Parses `YYYY-MM-DD` into a UTC-midnight Date. Throws on invalid input. */
 export function parseDateOnly(value: string): Date {

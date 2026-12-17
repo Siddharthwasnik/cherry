@@ -1,47 +1,20 @@
+import { ruleVersionSchema } from "@cherry/shared";
 import type { CandidateProfile, EligibilityRuleVersion } from "@prisma/client";
 import { Router } from "express";
-import { z } from "zod";
 import { prisma } from "../lib/prisma";
 import { getUserId, requireAuth } from "../middleware/auth";
 import { serializeRuleVersion } from "../services/dto";
 import {
   evaluateEligibility,
   missingRuleEvaluation,
-  relaxationsSchema,
   type CandidateInput,
   type EligibilityRuleInput,
 } from "../services/eligibility.service";
 import { parseDateOnly } from "../utils/dates";
 import { ApiError, ApiErrors, asyncHandler } from "../utils/errors";
 import { routeParam } from "../utils/http";
-import { dateOnlySchema } from "../validators/enums";
 
 export const eligibilityRouter = Router();
-
-const ruleVersionSchema = z
-  .object({
-    notificationRef: z.string().trim().max(200).nullable().optional(),
-    ageCutoffDate: dateOnlySchema.nullable().optional(),
-    minAge: z.number().int().min(14).max(80).nullable().optional(),
-    maxAge: z.number().int().min(14).max(80).nullable().optional(),
-    relaxations: relaxationsSchema.optional(),
-    allowedDegrees: z.array(z.string().trim().min(1).max(80)).max(30).optional(),
-    allowedBranches: z.array(z.string().trim().min(1).max(80)).max(30).optional(),
-    minPercentage: z.number().min(0).max(100).nullable().optional(),
-    allowFinalYear: z.boolean().optional(),
-    maxActiveBacklogs: z.number().int().min(0).max(50).nullable().optional(),
-    minExperienceMonths: z.number().int().min(0).max(720).nullable().optional(),
-    domicileRequired: z.string().trim().max(80).nullable().optional(),
-    requiresStrictDuration: z.boolean().optional(),
-    source: z.string().trim().max(500).nullable().optional(),
-    verifiedBy: z.string().trim().max(200).nullable().optional(),
-    notes: z.string().max(2000).nullable().optional(),
-  })
-  .strict()
-  .refine((value) => value.minAge == null || value.maxAge == null || value.minAge <= value.maxAge, {
-    message: "minAge cannot be greater than maxAge",
-    path: ["minAge"],
-  });
 
 function toCandidateInput(profile: CandidateProfile): CandidateInput {
   return {

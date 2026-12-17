@@ -1,6 +1,6 @@
+import { loginSchema, registerSchema } from "@cherry/shared";
 import bcrypt from "bcryptjs";
 import { Router } from "express";
-import { z } from "zod";
 import { prisma } from "../lib/prisma";
 import { getUserId, requireAuth } from "../middleware/auth";
 import { serializeUser } from "../services/dto";
@@ -19,34 +19,6 @@ const BCRYPT_ROUNDS = 12;
 // Used to keep login timing roughly constant whether or not the email exists,
 // so the endpoint cannot be used to enumerate accounts.
 const DUMMY_PASSWORD_HASH = bcrypt.hashSync("cherry-dummy-password", BCRYPT_ROUNDS);
-
-const passwordSchema = z
-  .string()
-  .min(8, "Password must be at least 8 characters")
-  .max(72, "Password must be at most 72 characters")
-  .regex(/[A-Za-z]/, "Password must contain a letter")
-  .regex(/\d/, "Password must contain a number");
-
-const registerSchema = z
-  .object({
-    name: z.string().trim().min(2).max(120),
-    email: z.string().trim().toLowerCase().email().max(254),
-    password: passwordSchema,
-    // DPDP Act 2023: explicit consent must be recorded before storing
-    // sensitive profile data (category, DOB, disability, income).
-    dpdpConsent: z.literal(true, {
-      errorMap: () => ({ message: "Consent is required to create an account" }),
-    }),
-    dpdpConsentVersion: z.string().trim().min(1).max(20),
-  })
-  .strict();
-
-const loginSchema = z
-  .object({
-    email: z.string().trim().toLowerCase().email().max(254),
-    password: z.string().min(1).max(72),
-  })
-  .strict();
 
 authRouter.post(
   "/register",
