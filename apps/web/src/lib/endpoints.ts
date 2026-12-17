@@ -92,3 +92,29 @@ export const eligibilityApi = {
 export const dashboardApi = {
   get: () => api.get<DashboardResponse>("/dashboard"),
 };
+
+export interface SyllabusSubjectWithTopics {
+  id: string;
+  opportunityId: string;
+  name: string;
+  order: number;
+  topics: {
+    id: string;
+    name: string;
+    order: number;
+    status: "not_started" | "learning" | "revised";
+    strength: "strong" | "average" | "weak" | null;
+    questionsSolved: number;
+  }[];
+}
+
+export interface SyllabusIndexResponse {
+  subjects: SyllabusSubjectWithTopics[];
+}
+
+export const syllabusApi = {
+  index: (query?: { opportunityId?: string }) =>
+    api.get<SyllabusIndexResponse>(
+      `/syllabus${query ? `?opportunityId=${query.opportunityId}` : ""}`
+    ),
+};

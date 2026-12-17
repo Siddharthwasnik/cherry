@@ -19,12 +19,17 @@ import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/cn";
 import { NAV_ITEMS } from "@/lib/constants";
 import { useLogout, useSession } from "@/lib/hooks/use-session";
+import { Folder, Map, BarChart2, Server } from "lucide-react";
 
 const NAV_ICONS = {
   "/dashboard": LayoutDashboard,
   "/opportunities": Briefcase,
   "/eligibility": ShieldCheck,
   "/profile": UserRound,
+  "/syllabus": Folder,
+  "/planner": Map,
+  "/applications": Server,
+  "/analytics": BarChart2,
 } as const;
 
 const DRAWER_FOCUSABLE_SELECTOR =

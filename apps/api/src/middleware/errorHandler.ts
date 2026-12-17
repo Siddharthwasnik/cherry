@@ -57,6 +57,24 @@ export function errorHandler(
     return;
   }
 
+  // body-parser rejections (oversized uploads, malformed JSON). Report only
+  // the error type, never the payload.
+  if (error !== null && typeof error === "object" && "type" in error) {
+    const type = (error as { type?: unknown }).type;
+    if (type === "entity.too.large") {
+      send(res, 413, {
+        error: { code: "PAYLOAD_TOO_LARGE", message: "Request payload is too large" },
+      });
+      return;
+    }
+    if (type === "entity.parse.failed") {
+      send(res, 400, {
+        error: { code: "BAD_REQUEST", message: "Malformed request body" },
+      });
+      return;
+    }
+  }
+
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     if (error.code === "P2002") {
       send(res, 409, {

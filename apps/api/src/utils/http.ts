@@ -11,3 +11,8 @@ export function routeParam(req: Request, name: string): string {
 
   throw ApiErrors.badRequest(`Missing route parameter: ${name}`);
 }
+
+/** Origin + host for the current request (honors `trust proxy`). */
+export function requestBaseUrl(req: Request): string {
+  return `${req.protocol}://${req.get("host")}`;
+}

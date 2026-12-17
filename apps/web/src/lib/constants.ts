@@ -80,6 +80,10 @@ export const NAV_ITEMS = [
   { href: "/opportunities", label: "Opportunities" },
   { href: "/eligibility", label: "Eligibility" },
   { href: "/profile", label: "Profile" },
+  { href: "/syllabus", label: "Syllabus" },
+  { href: "/planner", label: "Planner" },
+  { href: "/applications", label: "Applications" },
+  { href: "/analytics", label: "Analytics" },
 ] as const;
 
 export const SORT_OPTIONS = [

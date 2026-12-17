@@ -105,7 +105,16 @@ describe("navigation and sort options", () => {
     const hrefs = NAV_ITEMS.map((item) => item.href);
     expect(new Set(hrefs).size).toBe(NAV_ITEMS.length);
     for (const href of hrefs) expect(href.startsWith("/")).toBe(true);
-    expect(hrefs).toEqual(["/dashboard", "/opportunities", "/eligibility", "/profile"]);
+    expect(hrefs).toEqual([
+    "/dashboard",
+    "/opportunities",
+    "/eligibility",
+    "/profile",
+    "/syllabus",
+    "/planner",
+    "/applications",
+    "/analytics",
+  ]);
   });
 
   it("has unique sort keys and orders", () => {

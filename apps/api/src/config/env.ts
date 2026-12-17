@@ -14,6 +14,8 @@ const envSchema = z.object({
     .default("false")
     .transform((value) => value === "true"),
   COOKIE_DOMAIN: z.string().min(1).optional(),
+  // Private document storage directory (relative paths resolve from apps/api).
+  STORAGE_ROOT: z.string().min(1).optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);

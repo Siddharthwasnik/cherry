@@ -53,18 +53,66 @@ enum CompletionStatus {
   pursuing
 }
 
+enum TopicStatus {
+  not_started
+  learning
+  revised
+}
+
+enum TopicStrength {
+  strong
+  average
+  weak
+}
+
+enum TaskStatus {
+  todo
+  in_progress
+  done
+  skipped
+}
+
+enum TaskPriority {
+  low
+  medium
+  high
+}
+
+enum ApplicationStatus {
+  saved
+  preparing
+  applied
+  admit_card
+  exam_done
+  interview
+  offer
+  rejected
+  withdrawn
+}
+
+enum DocumentStatus {
+  pending
+  uploaded
+  verified
+}
+
 model User {
-  id                 String            @id @default(uuid())
+  id                 String    @id @default(uuid())
   name               String
-  email              String            @unique
+  email              String    @unique
   passwordHash       String
   dpdpConsentAt      DateTime?
   dpdpConsentVersion String?
-  createdAt          DateTime          @default(now())
-  updatedAt          DateTime          @updatedAt
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
   profile       CandidateProfile?
   opportunities Opportunity[]
+
+  studyTasks   StudyTask[]
+  studyLogs    StudyLog[]
+  mockTests    MockTest[]
+  applications Application[]
 }
 
 model CandidateProfile {
@@ -111,6 +159,11 @@ model Opportunity {
 
   dates           RecruitmentDate[]
   eligibilityRule EligibilityRuleVersion[]
+  subjects        SyllabusSubject[]
+  studyTasks      StudyTask[]
+  studyLogs       StudyLog[]
+  mockTests       MockTest[]
+  application     Application?
 
   @@index([userId, category])
   @@index([userId, recruitmentStatus])
@@ -160,4 +213,136 @@ model EligibilityRuleVersion {
 
   @@unique([opportunityId, version])
   @@index([opportunityId, isActive])
+}
+
+// ---------------------------------------------------------------------------
+// Phase 2 — Preparation OS (syllabus, planner, applications, analytics).
+// Every record is reachable only through its owning user (directly via
+// `userId`, or through the opportunity's `userId`); children cascade on delete.
+// ---------------------------------------------------------------------------
+
+model SyllabusSubject {
+  id            String          @id @default(uuid())
+  opportunityId String
+  opportunity   Opportunity     @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  name          String
+  order         Int             @default(0)
+  topics        SyllabusTopic[]
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@unique([opportunityId, name])
+  @@index([opportunityId, order])
+}
+
+model SyllabusTopic {
+  id                   String          @id @default(uuid())
+  subjectId            String
+  subject              SyllabusSubject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  name                 String
+  order                Int             @default(0)
+  status               TopicStatus     @default(not_started)
+  strength             TopicStrength?
+  questionsSolved      Int             @default(0)
+  revisionIntervalDays Int?
+  lastRevisedAt        DateTime?       @db.Date
+  nextRevisionAt       DateTime?       @db.Date
+  resources            Json?
+  studyTasks           StudyTask[]
+  studyLogs            StudyLog[]
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+
+  @@unique([subjectId, name])
+  @@index([subjectId, order])
+}
+
+model StudyTask {
+  id              String         @id @default(uuid())
+  userId          String
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  opportunityId   String?
+  opportunity     Opportunity?   @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  topicId         String?
+  topic           SyllabusTopic? @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  title           String
+  notes           String?
+  plannedFor      DateTime       @db.Date
+  durationMinutes Int?
+  priority        TaskPriority?
+  status          TaskStatus     @default(todo)
+  completedAt     DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@index([userId, plannedFor])
+  @@index([userId, status])
+}
+
+model StudyLog {
+  id            String         @id @default(uuid())
+  userId        String
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  opportunityId String?
+  opportunity   Opportunity?   @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  topicId       String?
+  topic         SyllabusTopic? @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  studiedOn     DateTime       @db.Date
+  minutes       Int
+  notes         String?
+  createdAt     DateTime       @default(now())
+
+  @@index([userId, studiedOn])
+}
+
+model MockTest {
+  id               String       @id @default(uuid())
+  userId           String
+  user             User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  opportunityId    String?
+  opportunity      Opportunity? @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  name             String
+  takenOn          DateTime     @db.Date
+  score            Float
+  maxScore         Float
+  accuracyPercent  Float?
+  timeSpentMinutes Int?
+  sectionBreakdown Json?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  @@index([userId, takenOn])
+}
+
+model Application {
+  id              String                @id @default(uuid())
+  userId          String
+  user            User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  opportunityId   String                @unique
+  opportunity     Opportunity           @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  status          ApplicationStatus     @default(saved)
+  feePaid         Boolean               @default(false)
+  feeAmount       Int?
+  referenceNumber String?
+  appliedAt       DateTime?             @db.Date
+  notes           String?
+  documents       ApplicationDocument[]
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+
+  @@index([userId, status])
+}
+
+model ApplicationDocument {
+  id            String         @id @default(uuid())
+  applicationId String
+  application   Application    @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  label         String
+  storagePath   String?
+  status        DocumentStatus @default(pending)
+  uploadedAt    DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([applicationId])
 }

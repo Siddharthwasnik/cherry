@@ -1,10 +1,12 @@
 import { changePasswordSchema, loginSchema, registerSchema } from "@cherry/shared";
 import bcrypt from "bcryptjs";
 import { Router } from "express";
+import { env } from "../config/env";
 import { prisma } from "../lib/prisma";
 import { getUserId, requireAuth } from "../middleware/auth";
 import { createAuthRateLimit } from "../middleware/rateLimit";
 import { serializeUser } from "../services/dto";
+import { removeUserDocumentDirectory, storageRoot } from "../services/storage.service";
 import { ApiError, ApiErrors, asyncHandler } from "../utils/errors";
 import {
   AUTH_COOKIE,
@@ -133,7 +135,8 @@ authRouter.put(
 );
 
 // DPDP Act 2023 erasure: deleting the user cascades to the candidate profile,
-// opportunities, recruitment dates and eligibility rule versions.
+// opportunities, recruitment dates, eligibility rule versions, preparation
+// records and application documents. Stored document files are removed too.
 authRouter.delete(
   "/me",
   requireAuth,
@@ -141,6 +144,7 @@ authRouter.delete(
     const userId = getUserId(req);
 
     await prisma.user.deleteMany({ where: { id: userId } });
+    await removeUserDocumentDirectory(storageRoot(env.STORAGE_ROOT), userId);
 
     res.clearCookie(AUTH_COOKIE, clearedAuthCookieOptions());
     res.status(204).send();

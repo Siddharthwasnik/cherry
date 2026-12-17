@@ -8,10 +8,15 @@ import { originCheck } from "./middleware/originCheck";
 import { piiSafeLogger } from "./middleware/piiSafeLogger";
 import { ApiErrors } from "./utils/errors";
 import { authRouter } from "./routes/auth.routes";
+import { analyticsRouter } from "./routes/analytics.routes";
+import { applicationRouter } from "./routes/applications.routes";
 import { dashboardRouter } from "./routes/dashboard.routes";
 import { eligibilityRouter } from "./routes/eligibility.routes";
 import { opportunityRouter } from "./routes/opportunity.routes";
+import { plannerRouter } from "./routes/planner.routes";
 import { profileRouter } from "./routes/profile.routes";
+import { storageRouter } from "./routes/storage.routes";
+import { syllabusRouter } from "./routes/syllabus.routes";
 
 export function createApp() {
   const app = express();
@@ -38,6 +43,11 @@ export function createApp() {
   app.use("/api/v1/opportunities", opportunityRouter);
   app.use("/api/v1/eligibility", eligibilityRouter);
   app.use("/api/v1/dashboard", dashboardRouter);
+  app.use("/api/v1/syllabus", syllabusRouter);
+  app.use("/api/v1/planner", plannerRouter);
+  app.use("/api/v1/applications", applicationRouter);
+  app.use("/api/v1/analytics", analyticsRouter);
+  app.use("/api/v1/storage", storageRouter);
 
   app.use((_req, _res, next) => {
     next(ApiErrors.notFound("Route not found"));

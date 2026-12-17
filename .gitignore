@@ -17,3 +17,6 @@ out/
 coverage/
 .DS_Store
 Thumbs.db
+
+# Private local document storage (Phase 2 application documents)
+.storage/
