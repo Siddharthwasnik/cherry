@@ -1,22 +1,40 @@
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api/v1";
 
+export interface ApiFieldIssue {
+  path: string;
+  message: string;
+}
+
 export class ApiClientError extends Error {
   readonly status: number;
   readonly code: string;
   readonly details?: unknown;
+  readonly issues?: ApiFieldIssue[];
 
-  constructor(status: number, code: string, message: string, details?: unknown) {
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    details?: unknown,
+    issues?: ApiFieldIssue[]
+  ) {
     super(message);
     this.name = "ApiClientError";
     this.status = status;
     this.code = code;
     this.details = details;
+    this.issues = issues;
   }
 }
 
 type ErrorEnvelope = {
-  error?: { code?: string; message?: string; details?: unknown };
+  error?: {
+    code?: string;
+    message?: string;
+    details?: unknown;
+    issues?: Array<{ path?: unknown; message?: unknown }>;
+  };
 };
 
 /**
@@ -49,11 +67,18 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
 
   if (!response.ok) {
     const error = (data as ErrorEnvelope | null)?.error;
+    const issues = Array.isArray(error?.issues)
+      ? error.issues.map((issue) => ({
+          path: typeof issue.path === "string" ? issue.path : "",
+          message: typeof issue.message === "string" ? issue.message : "Invalid value",
+        }))
+      : undefined;
     throw new ApiClientError(
       response.status,
       error?.code ?? "REQUEST_FAILED",
       error?.message ?? "Request failed",
-      error?.details
+      error?.details,
+      issues && issues.length > 0 ? issues : undefined
     );
   }
 
