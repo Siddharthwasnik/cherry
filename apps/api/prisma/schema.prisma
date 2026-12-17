@@ -1,0 +1,163 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OpportunityCategory {
+  government_exam
+  banking
+  state_govt
+  technical_govt
+  private_it
+}
+
+enum RecruitmentStatus {
+  upcoming
+  open
+  closed
+  exam_scheduled
+  result_awaited
+  archived
+}
+
+enum DateStatus {
+  expected
+  announced
+  confirmed
+  revised
+}
+
+enum DateType {
+  notification_release
+  application_start
+  application_end
+  exam_date
+  result_date
+  custom
+}
+
+enum CandidateCategory {
+  UR
+  OBC_NCL
+  SC
+  ST
+  EWS
+}
+
+enum CompletionStatus {
+  completed
+  pursuing
+}
+
+model User {
+  id                 String            @id @default(uuid())
+  name               String
+  email              String            @unique
+  passwordHash       String
+  dpdpConsentAt      DateTime?
+  dpdpConsentVersion String?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  profile       CandidateProfile?
+  opportunities Opportunity[]
+}
+
+model CandidateProfile {
+  id                    String            @id @default(uuid())
+  userId                String            @unique
+  user                  User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dateOfBirth           DateTime?         @db.Date
+  degree                String            @default("B.Tech")
+  branch                String            @default("CSE")
+  graduationPercentage  Float?
+  completionStatus      CompletionStatus  @default(completed)
+  courseDurationYears   Int               @default(4)
+  standardDurationYears Int               @default(4)
+  completionYear        Int?
+  category              CandidateCategory @default(UR)
+  pwbdApplicable        Boolean           @default(false)
+  pwbdPercentage        Int?
+  annualFamilyIncomeInr Int?
+  stateDomicile         String?
+  workExperienceMonths  Int               @default(0)
+  activeBacklogs        Int               @default(0)
+  skills                String[]          @default([])
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+}
+
+model Opportunity {
+  id                      String              @id @default(uuid())
+  userId                  String
+  user                    User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title                   String
+  organization            String
+  category                OpportunityCategory
+  recruitmentStatus       RecruitmentStatus   @default(upcoming)
+  totalVacancies          Int?
+  vacancyNote             String?
+  officialNotificationPdf String?
+  officialApplicationUrl  String?
+  officialWebsite         String?
+  isSeeded                Boolean             @default(false)
+  notes                   String?
+  createdAt               DateTime            @default(now())
+  updatedAt               DateTime            @updatedAt
+
+  dates           RecruitmentDate[]
+  eligibilityRule EligibilityRuleVersion[]
+
+  @@index([userId, category])
+  @@index([userId, recruitmentStatus])
+}
+
+model RecruitmentDate {
+  id            String      @id @default(uuid())
+  opportunityId String
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  dateType      DateType
+  label         String
+  dateValue     DateTime?   @db.Date
+  status        DateStatus  @default(expected)
+  source        String?
+  fetchedAt     DateTime?
+  verifiedBy    String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([opportunityId, dateType])
+}
+
+model EligibilityRuleVersion {
+  id                     String      @id @default(uuid())
+  opportunityId          String
+  opportunity            Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  version                Int         @default(1)
+  notificationRef        String?
+  isActive               Boolean     @default(true)
+  ageCutoffDate          DateTime?   @db.Date
+  minAge                 Int?
+  maxAge                 Int?
+  relaxationsJson        Json?
+  allowedDegrees         String[]    @default([])
+  allowedBranches        String[]    @default([])
+  minPercentage          Float?
+  allowFinalYear         Boolean     @default(false)
+  maxActiveBacklogs      Int?
+  minExperienceMonths    Int?
+  domicileRequired       String?
+  requiresStrictDuration Boolean     @default(true)
+  source                 String?
+  verifiedBy             String?
+  notes                  String?
+  createdAt              DateTime    @default(now())
+  updatedAt              DateTime    @updatedAt
+
+  @@unique([opportunityId, version])
+  @@index([opportunityId, isActive])
+}

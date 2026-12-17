@@ -1,0 +1,45 @@
+import cookieParser from "cookie-parser";
+import cors from "cors";
+import express from "express";
+import helmet from "helmet";
+import { env } from "./config/env";
+import { errorHandler } from "./middleware/errorHandler";
+import { piiSafeLogger } from "./middleware/piiSafeLogger";
+import { ApiErrors } from "./utils/errors";
+import { authRouter } from "./routes/auth.routes";
+import { dashboardRouter } from "./routes/dashboard.routes";
+import { eligibilityRouter } from "./routes/eligibility.routes";
+import { opportunityRouter } from "./routes/opportunity.routes";
+import { profileRouter } from "./routes/profile.routes";
+
+export function createApp() {
+  const app = express();
+
+  app.use(helmet());
+  app.use(
+    cors({
+      origin: env.CLIENT_URL,
+      credentials: true,
+    })
+  );
+  app.use(express.json({ limit: "1mb" }));
+  app.use(cookieParser());
+  app.use(piiSafeLogger);
+
+  app.get("/api/v1/health", (_req, res) => {
+    res.json({ status: "ok", service: "cherry-api" });
+  });
+
+  app.use("/api/v1/auth", authRouter);
+  app.use("/api/v1/profile", profileRouter);
+  app.use("/api/v1/opportunities", opportunityRouter);
+  app.use("/api/v1/eligibility", eligibilityRouter);
+  app.use("/api/v1/dashboard", dashboardRouter);
+
+  app.use((_req, _res, next) => {
+    next(ApiErrors.notFound("Route not found"));
+  });
+
+  app.use(errorHandler);
+  return app;
+}

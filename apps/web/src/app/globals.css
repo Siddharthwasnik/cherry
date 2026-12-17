@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+/* Class-based dark mode (a `.dark` ancestor toggles the palette). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --surface: #ffffff;
+  --border: #e2e8f0;
+  --muted: #64748b;
+  --accent: #dc2626;
+}
+
+.dark {
+  --background: #0b1120;
+  --foreground: #e2e8f0;
+  --surface: #111827;
+  --border: #1f2937;
+  --muted: #94a3b8;
+  --accent: #f87171;
+  color-scheme: dark;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
