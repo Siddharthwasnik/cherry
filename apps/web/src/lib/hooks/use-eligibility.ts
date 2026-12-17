@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { RuleVersionInput } from "@cherry/shared";
 import { ApiClientError } from "@/lib/api";
 import { eligibilityApi } from "@/lib/endpoints";
-import type { EligibilityResponse, RuleVersion } from "@/types";
+import type { EligibilityIndexResponse, EligibilityResponse, RuleVersion } from "@/types";
 
 export type EligibilityPreviewResult =
   | { status: "ok"; data: EligibilityResponse }
@@ -18,6 +18,18 @@ export function eligibilityDetailKey(opportunityId: string) {
 
 export function eligibilityRulesKey(opportunityId: string) {
   return [...eligibilityKey, "rules", opportunityId] as const;
+}
+
+export function eligibilityIndexKey() {
+  return [...eligibilityKey, "index"] as const;
+}
+
+/** Eligibility for every tracked opportunity (requires a saved profile). */
+export function useEligibilityIndex() {
+  return useQuery<EligibilityIndexResponse>({
+    queryKey: eligibilityIndexKey(),
+    queryFn: () => eligibilityApi.index(),
+  });
 }
 
 /**
