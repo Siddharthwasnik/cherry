@@ -224,7 +224,7 @@ export function OpportunityDetailView({ opportunityId }: { opportunityId: string
                     >
                       <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                       {link.label}
-                      <ExternalLink className="h-3 w-3 text-slate-400" aria-hidden="true" />
+                      <ExternalLink className="h-3 w-3 text-slate-500 dark:text-slate-400" aria-hidden="true" />
                       <span className="sr-only"> (opens in a new tab)</span>
                     </a>
                   );

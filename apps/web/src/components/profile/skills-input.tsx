@@ -91,7 +91,7 @@ export function SkillsInput({ id, value, onChange, error, hint }: SkillsInputPro
           aria-invalid={Boolean(displayError)}
           aria-describedby={describedBy}
           placeholder={value.length === 0 ? "e.g. React, SQL" : undefined}
-          className="min-w-24 flex-1 bg-transparent px-1 py-0.5 text-sm text-slate-900 outline-none placeholder:text-slate-400 dark:text-slate-100 dark:placeholder:text-slate-500"
+          className="min-w-24 flex-1 bg-transparent px-1 py-0.5 text-sm text-slate-900 outline-none placeholder:text-slate-500 dark:text-slate-100 dark:placeholder:text-slate-400"
         />
       </div>
       {hint && !displayError ? (

@@ -56,7 +56,7 @@ const TAB_EMPTY_COPY: Record<
 const EMPTY_ITEMS: EligibilityIndexItem[] = [];
 
 const PRIMARY_LINK_CLASSES =
-  "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-red-600 px-4 text-sm font-medium text-white transition-colors hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 dark:bg-red-500 dark:hover:bg-red-400";
+  "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-red-600 px-4 text-sm font-medium text-white transition-colors hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 dark:bg-red-600 dark:hover:bg-red-700 dark:focus-visible:outline-red-400";
 
 const OUTLINE_LINK_CLASSES =
   "inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-slate-300 px-3 text-xs font-medium text-slate-800 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800";
@@ -352,7 +352,7 @@ function EligibilityCard({ item }: { item: EligibilityIndexItem }) {
               {checkCount > 0 ? ` · ${describeCheckCounts(statusCounts)}` : ""}
             </span>
             <ChevronDown
-              className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-open:rotate-180"
+              className="h-4 w-4 shrink-0 text-slate-500 transition-transform group-open:rotate-180 dark:text-slate-400"
               aria-hidden="true"
             />
           </summary>

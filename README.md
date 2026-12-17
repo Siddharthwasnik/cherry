@@ -14,6 +14,17 @@ packages/
 
 `packages/shared` is the single source of truth for request validation. The API parses incoming payloads with these schemas and the web app imports the same schemas for client-side validation, so the two can never drift apart.
 
+## Phase 1 features (shipped)
+
+- **Auth** — register/login/logout with JWT in an HTTP-only cookie, Zod validation, per-IP auth rate limiting, origin checks, and DPDP account erasure (`DELETE /api/v1/auth/me`).
+- **Profile** (`/profile`) — DPDP consent tracking, DOB, B.Tech CSE details, category, PwBD, domicile, experience and skills; sensitive fields are marked and never logged.
+- **Opportunity tracker** (`/opportunities`, `/opportunities/[id]`) — full CRUD, search/filter/sort/pagination, recruitment dates with provenance (`expected` dates are always badged as estimates), and versioned eligibility rules.
+- **Eligibility** (`/eligibility`) — verdict tabs (All / Eligible / Not eligible / Needs review) with counts, per-criterion explanations, and a data-driven evaluator for age on the cutoff date, stacked relaxations and extended degree durations.
+- **Dashboard** (`/dashboard`) — summary cards, upcoming deadlines and exams in IST, recent updates, eligibility breakdown and status breakdown, in light and dark themes.
+- **Landing page** (`/`) — session-aware calls to action.
+
+See [`docs/phase1-checklist.md`](docs/phase1-checklist.md) for the full Phase 1 end-to-end verification checklist.
+
 ## Prerequisites
 
 - Node.js 20+ and npm 10+
@@ -79,6 +90,19 @@ Both dev scripts build `@cherry/shared` first. If you change a schema in `packag
 | `npm run build:shared` | Compile `@cherry/shared` to `dist/` |
 | `npm run db:deploy` | Apply Prisma migrations (`prisma migrate deploy`) |
 | `npm run db:seed` | Run the idempotent seed script |
+
+Web unit tests render components (badges, labels) through `react-dom/server`, so
+component logic can be tested without a browser.
+
+## Verification
+
+```bash
+npm run lint
+npm test        # shared 10 · API 48 · Web 75 tests
+npm run build
+```
+
+The manual end-to-end checklist lives in [`docs/phase1-checklist.md`](docs/phase1-checklist.md).
 
 ## Security and privacy notes
 

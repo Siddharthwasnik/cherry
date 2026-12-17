@@ -134,7 +134,7 @@ export function Dialog({
             type="button"
             onClick={() => onCloseRef.current()}
             aria-label="Close dialog"
-            className="rounded-md p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-red-600 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+            className="rounded-md p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-red-600 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 dark:focus-visible:outline-red-400"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>

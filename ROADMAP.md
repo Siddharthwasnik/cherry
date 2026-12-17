@@ -4,14 +4,14 @@
 **Goal:** Establish a clean, type-safe monorepo (`web` + `api`), PostgreSQL/Prisma schema, secure auth, DPDP-compliant candidate profile, editable opportunity tracker with date provenance, and a data-driven versioned eligibility engine.
 
 ### Phase 1 Acceptance Criteria
-- [ ] Monorepo workspace (`apps/web`, `apps/api`) with working `npm run build`, `npm test`, and `npm run lint`.
-- [ ] Auth via Express + JWT in HTTP-only cookies (`httpOnly`, `sameSite`, `secure` in prod) + Zod validation + zero PII in logs.
-- [ ] Candidate Profile with DPDP Act 2023 consent tracking, DOB (IST date-only), B.Tech CSE details (percentage, completion status, `courseDurationYears` vs `standardDurationYears`, backlogs), category, PwBD, domicile, and experience.
-- [ ] Opportunity Tracker with full CRUD, search/filter/sort, and **RecruitmentDate** provenance (`expected | announced | confirmed | revised`, `source`, `fetched_at`, `verified_by`). `expected` dates visually badged as estimates.
-- [ ] Versioned `EligibilityRuleVersion` data model + pure evaluator calculating age on cutoff date, stacked relaxations, extended degree duration flag, and transparent per-rule explanations.
-- [ ] Unit tests (`npm test`) passing for eligibility edge cases: cutoff-day birthdays, stacked relaxations, extended degree duration, and unconfirmed criteria.
-- [ ] Idempotent seed script for **IBPS SO IT Officer**, **SSC CGL**, **MPESB Technical Recruitment**, and **Full Stack Developer** without inventing confirmed dates or eligibility cutoffs.
-- [ ] Responsive Dashboard with dark/light mode, sidebar navigation, summary counts, upcoming deadlines/exams, and recent updates.
+- [x] Monorepo workspace (`apps/web`, `apps/api`) with working `npm run build`, `npm test`, and `npm run lint`.
+- [x] Auth via Express + JWT in HTTP-only cookies (`httpOnly`, `sameSite`, `secure` in prod) + Zod validation + zero PII in logs.
+- [x] Candidate Profile with DPDP Act 2023 consent tracking, DOB (IST date-only), B.Tech CSE details (percentage, completion status, `courseDurationYears` vs `standardDurationYears`, backlogs), category, PwBD, domicile, and experience.
+- [x] Opportunity Tracker with full CRUD, search/filter/sort, and **RecruitmentDate** provenance (`expected | announced | confirmed | revised`, `source`, `fetched_at`, `verified_by`). `expected` dates visually badged as estimates.
+- [x] Versioned `EligibilityRuleVersion` data model + pure evaluator calculating age on cutoff date, stacked relaxations, extended degree duration flag, and transparent per-rule explanations.
+- [x] Unit tests (`npm test`) passing for eligibility edge cases: cutoff-day birthdays, stacked relaxations, extended degree duration, and unconfirmed criteria.
+- [x] Idempotent seed script for **IBPS SO IT Officer**, **SSC CGL**, **MPESB Technical Recruitment**, and **Full Stack Developer** without inventing confirmed dates or eligibility cutoffs.
+- [x] Responsive Dashboard with dark/light mode, sidebar navigation, summary counts, upcoming deadlines/exams, and recent updates.
 
 ---
 
