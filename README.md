@@ -1,44 +1,43 @@
 # Cherry
 
-Cherry helps Indian B.Tech CSE graduates and government-job aspirants track exam notifications and private IT opportunities, check eligibility against versioned criteria, and plan syllabus preparation.
+Cherry helps Indian government-job aspirants track recruitment notifications,
+check eligibility against versioned rules, and plan syllabus preparation.
+
+> **Status: Phase 0 – Foundation.** This repository currently contains the
+> monorepo, shared Zod schemas, the API health endpoint and a web readiness
+> page. Accounts, recruitment data, eligibility, reminders, the planner and AI
+> extraction arrive in later phases — see [`ROADMAP.md`](ROADMAP.md).
 
 ## Repository layout
 
 ```
 apps/
-  api/        Express + TypeScript + Prisma API (port 5000)
-  web/        Next.js App Router web app (port 3000)
+  api/        Express 5 + TypeScript + Prisma API (port 5000)
+  web/        Next.js 16 App Router web app (port 3000)
 packages/
-  shared/     Zod validation schemas, enums and types used by both apps
+  shared/     Zod schemas and types shared by both apps
+docs/         API and model documentation
 ```
 
-`packages/shared` is the single source of truth for request validation. The API parses incoming payloads with these schemas and the web app imports the same schemas for client-side validation, so the two can never drift apart.
-
-## Phase 1 features (shipped)
-
-- **Auth** — register/login/logout with JWT in an HTTP-only cookie, Zod validation, per-IP auth rate limiting, origin checks, and DPDP account erasure (`DELETE /api/v1/auth/me`).
-- **Profile** (`/profile`) — DPDP consent tracking, DOB, B.Tech CSE details, category, PwBD, domicile, experience and skills; sensitive fields are marked and never logged.
-- **Opportunity tracker** (`/opportunities`, `/opportunities/[id]`) — full CRUD, search/filter/sort/pagination, recruitment dates with provenance (`expected` dates are always badged as estimates), and versioned eligibility rules.
-- **Eligibility** (`/eligibility`) — verdict tabs (All / Eligible / Not eligible / Needs review) with counts, per-criterion explanations, and a data-driven evaluator for age on the cutoff date, stacked relaxations and extended degree durations.
-- **Dashboard** (`/dashboard`) — summary cards, upcoming deadlines and exams in IST, recent updates, eligibility breakdown and status breakdown, in light and dark themes.
-- **Landing page** (`/`) — session-aware calls to action.
-
-See [`docs/phase1-checklist.md`](docs/phase1-checklist.md) for the full Phase 1 end-to-end verification checklist.
+`packages/shared` is the single source of truth for shared contracts. The API
+validates its responses with the same schemas the web client uses to parse
+them.
 
 ## Prerequisites
 
-- Node.js 20+ and npm 10+
-- PostgreSQL 14+ (local or hosted, e.g. Supabase)
+- Node.js 22.12+ (Node 24 LTS recommended)
+- npm 11+
+- PostgreSQL 14+ (local or hosted)
 
 ## Setup
 
-1. Install dependencies from the repo root:
+1. Install dependencies from the repository root:
 
    ```bash
    npm install
    ```
 
-   This also links the workspaces and builds `@cherry/shared`.
+   This links the workspaces and runs `prisma generate` for the API.
 
 2. Configure the API environment:
 
@@ -46,9 +45,10 @@ See [`docs/phase1-checklist.md`](docs/phase1-checklist.md) for the full Phase 1 
    cp apps/api/.env.example apps/api/.env
    ```
 
-   Fill in `DATABASE_URL`, `JWT_SECRET` and `CLIENT_URL` (see `.env.example` for the expected keys). Use a long random value for `JWT_SECRET`.
-
-   **Connection-string encoding:** if the database password contains special characters such as `@`, `#`, `%` or `/`, percent-encode them in `DATABASE_URL` (for example `@` becomes `%40`).
+   Fill in `DATABASE_URL` (runtime connection; a pooled URL such as Supabase
+   port `6543` is fine) and `DIRECT_URL` (direct/session connection used by
+   Prisma CLI commands; port `5432` on Supabase). Percent-encode special
+   characters in the password (for example `@` becomes `%40`).
 
 3. Optionally configure the web environment:
 
@@ -56,72 +56,121 @@ See [`docs/phase1-checklist.md`](docs/phase1-checklist.md) for the full Phase 1 
    cp apps/web/.env.example apps/web/.env.local
    ```
 
-4. Apply the database schema and seed development data:
+4. Start the API and web app in separate terminals:
 
    ```bash
-   npm run db:deploy
-   npm run db:seed
+   npm run dev:api    # http://localhost:5000
+   npm run dev:web    # http://localhost:3000
    ```
 
-   The seed is idempotent and creates the development-only demo account `demo@cherry.local` / `CherryDemo123`, four sample opportunities with rule versions and expected dates (no invented dates — every seeded date has status `expected` and no `dateValue`).
+   The health check is `GET http://localhost:5000/api/v1/health` and the web
+   page at `/` displays its result.
 
-## Development
+## Environment variables
 
-Run the two servers in separate terminals:
+### API (`apps/api/.env`)
 
-```bash
-npm run dev:api    # http://localhost:5000
-npm run dev:web    # http://localhost:3000
-```
+| Variable       | Required | Default                  | Purpose                                                                 |
+| -------------- | -------- | ------------------------ | ----------------------------------------------------------------------- |
+| `NODE_ENV`     | No       | `development`            | `development`, `test` or `production`                                   |
+| `PORT`         | No       | `5000`                   | HTTP port                                                                |
+| `DATABASE_URL` | Yes      | —                        | PostgreSQL URL used by the API runtime                                  |
+| `DIRECT_URL`   | No       | falls back to `DATABASE_URL` | Direct/session PostgreSQL URL used by Prisma CLI (migrations, `db execute`) |
+| `CLIENT_URL`   | No       | `http://localhost:3000`  | Allowed CORS origin                                                     |
+| `TRUST_PROXY`  | No       | `false`                  | Set to `true` only behind a trusted reverse proxy                       |
 
-The API health check is `GET http://localhost:5000/api/v1/health`. The web app reads the API base URL from `NEXT_PUBLIC_API_URL` (default `http://localhost:5000/api/v1`).
+### Web (`apps/web/.env.local`)
 
-Both dev scripts build `@cherry/shared` first. If you change a schema in `packages/shared/src`, rebuild it with `npm run build:shared` (or restart the dev script).
+| Variable              | Required | Default                          | Purpose                     |
+| --------------------- | -------- | -------------------------------- | --------------------------- |
+| `NEXT_PUBLIC_API_URL` | No       | `http://localhost:5000/api/v1`   | Base URL of the Cherry API  |
+
+No `.env*` file other than `.env.example` may be committed.
 
 ## Scripts
 
-| Command | Description |
-| --- | --- |
-| `npm run build` | Build shared package, API and web app |
-| `npm run lint` | Typecheck all workspaces |
-| `npm test` | Run shared, API and web unit tests (Vitest) |
-| `npm run dev:api` | Start the API with watch mode |
-| `npm run dev:web` | Start the Next.js dev server |
-| `npm run build:shared` | Compile `@cherry/shared` to `dist/` |
-| `npm run db:deploy` | Apply Prisma migrations (`prisma migrate deploy`) |
-| `npm run db:seed` | Run the idempotent seed script |
+| Command                       | Description                                                        |
+| ----------------------------- | ------------------------------------------------------------------ |
+| `npm run build`               | Build shared package, API and web app                              |
+| `npm run lint`                | Run ESLint across the repository                                   |
+| `npm run typecheck`           | Run `tsc --noEmit` for every workspace                             |
+| `npm test`                    | Run all Vitest suites (no database or `.env` required)             |
+| `npm run dev:api`             | Start the API with watch mode                                      |
+| `npm run dev:web`             | Start the Next.js dev server                                       |
+| `npm run start:api`           | Start the built API                                                |
+| `npm run start:web`           | Start the built web app                                            |
+| `npm run build:shared`        | Compile `@cherry/shared` to `dist/`                                |
+| `npm run db:generate`         | Generate the Prisma client                                         |
+| `npm run db:migrate`          | Create/apply development migrations                                |
+| `npm run db:deploy`           | Apply committed migrations                                         |
+| `npm run db:seed`             | Run the Prisma seed command                                        |
+| `npm run db:studio`           | Open Prisma Studio                                                 |
 
-Web unit tests render components (badges, labels) through `react-dom/server`, so
-component logic can be tested without a browser.
+## Health endpoint
+
+`GET /api/v1/health` runs `SELECT 1` through Prisma and returns:
+
+- `200` with `{ "status": "ok", "database": "connected", "checkedAt": "..." }`
+  when the database responds.
+- `503` with `{ "status": "degraded", "database": "disconnected", "checkedAt": "..." }`
+  when it does not.
+
+Both bodies are validated with the shared `HealthResponseSchema`. See
+[`docs/api.md`](docs/api.md) for the full contract.
+
+## Database and Prisma
+
+- Prisma 7 configuration lives in `apps/api/prisma.config.ts`; the schema is
+  `apps/api/prisma/schema.prisma`.
+- The API runtime connects with `DATABASE_URL` through `@prisma/adapter-pg`.
+  Prisma CLI commands use `DIRECT_URL` (falling back to `DATABASE_URL`).
+- Phase 0 defines the generator and PostgreSQL datasource only — **no domain
+  models yet**. Phase 1 introduces the first models and migration. See
+  [`docs/models.md`](docs/models.md).
+- The generated client is written to `apps/api/src/generated/prisma` and is
+  gitignored. `npm install` regenerates it.
+- `apps/api/scripts/reset-dev-db.sql` drops and recreates the `public` schema
+  for development only. Run it manually from `apps/api`:
+
+  ```bash
+  npx prisma db execute --file scripts/reset-dev-db.sql
+  ```
+
+- Migration SQL files must stay UTF-8 (no BOM, no UTF-16).
 
 ## Verification
 
 ```bash
 npm run lint
-npm test        # shared 10 · API 48 · Web 75 tests
+npm run typecheck
+npm test
 npm run build
 ```
 
-The manual end-to-end checklist lives in [`docs/phase1-checklist.md`](docs/phase1-checklist.md).
+All unit tests run offline and mock the database. The API health check against
+a real database is exercised locally and in CI.
 
-## Security and privacy notes
+## CI
 
-- **Never commit `.env` files or secrets.** `.gitignore` excludes `.env`, `.env.*` (except `.env.example`), `node_modules`, build output and coverage. If a database password is ever committed, rotate it immediately.
-- Sensitive candidate fields (DOB, category, disability status, income, certificates) require recorded DPDP Act 2023 consent before storage and are never written to logs or error payloads. The request logger intentionally logs only method, path (without query string), status and duration.
-- Auth endpoints (`login`, `register`, `password`) are rate-limited per client IP (10 requests / 15 minutes, sliding window, in-memory — single-instance only). State-changing requests are rejected when an `Origin`/`Referer` header is present and does not match `CLIENT_URL`. Set `TRUST_PROXY=true` only when running behind a trusted reverse proxy so per-client IPs are used.
-- Users can erase their account and all associated data via `DELETE /api/v1/auth/me` (DPDP erasure; cascades to profile, opportunities, dates and rule versions).
-- Uploaded documents (future phases) must be stored privately and served via short-lived signed URLs only.
-- Recruitment dates marked `expected` are estimates and are always displayed as such. Only verified data may be marked `confirmed`.
-- Rules with `verifiedBy: null` (unverified templates, including seeded ones) can only produce a `needs_review` verdict, never a confident `eligible` result.
+`.github/workflows/ci.yml` runs lint, typecheck, tests and the build on Node 24,
+rejects tracked `.env*` files other than `.env.example`, and runs a separate
+job against a PostgreSQL 16 service that starts the API and requires
+`/api/v1/health` to return `200` with `database: "connected"`.
 
-## Database & migrations
+## Security and privacy
 
-- Prisma schema lives at `apps/api/prisma/schema.prisma`. Do not change it without agreement.
-- Migration SQL files **must stay UTF-8** (no BOM, no UTF-16). On Windows, avoid generating them with PowerShell `>` redirection (which writes UTF-16LE); use the Prisma CLI or a UTF-8 writer. A UTF-16 migration file fails with `P3018 ... string contains embedded null`.
-- If a migration attempt fails, resolve it with `npx prisma migrate resolve --rolled-back <migration_name>` from `apps/api` before redeploying.
+- Secrets live only in untracked `.env*` files. `.gitignore` excludes
+  `node_modules`, build output, generated Prisma client and real env files.
+- The request logger records method, path without query string, status and
+  duration. Request bodies, headers and query strings are never logged.
+- Phase 0 stores no personal data. The DPDP Act 2023 rules in
+  [`CLAUDE.md`](CLAUDE.md) apply to all later phases.
+- Provider keys (Supabase API keys, `GEMINI_API_KEY`, etc.) are not needed in
+  Phase 0 and should stay out of the env file until the phase that uses them.
 
-## Tech stack
+## Documentation
 
-- **API:** Express 4, TypeScript, Zod, Prisma, PostgreSQL, JWT in HTTP-only cookies, bcrypt, helmet, Vitest
-- **Web:** Next.js 15 (App Router), React 19, Tailwind CSS v4, TanStack React Query, Recharts, Vitest
-- **Shared:** `@cherry/shared` — Zod schemas, enums and inferred input types
+- [`docs/api.md`](docs/api.md) — endpoint contracts and error envelope
+- [`docs/models.md`](docs/models.md) — schema status and modelling rules
+- [`ROADMAP.md`](ROADMAP.md) — phases and acceptance tests
+- [`CLAUDE.md`](CLAUDE.md) — engineering rules
