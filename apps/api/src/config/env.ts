@@ -1,37 +1,33 @@
-import "dotenv/config";
 import { z } from "zod";
 
-const envSchema = z.object({
+const postgresUrl = z
+  .string()
+  .min(1)
+  .refine(
+    (value) => value.startsWith("postgresql://") || value.startsWith("postgres://"),
+    "must be a PostgreSQL connection URL",
+  );
+
+const EnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-  PORT: z.coerce.number().int().positive().default(5000),
-  DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
-  JWT_SECRET: z.string().min(32, "JWT_SECRET must be at least 32 characters"),
-  CLIENT_URL: z.string().url().default("http://localhost:3000"),
-  // Opt-in only: trust X-Forwarded-For for client IPs (required behind a
-  // reverse proxy so rate limiting applies per client, not per proxy).
-  TRUST_PROXY: z
-    .enum(["true", "false"])
-    .default("false")
-    .transform((value) => value === "true"),
-  COOKIE_DOMAIN: z.string().min(1).optional(),
-  // Private document storage directory (relative paths resolve from apps/api).
-  STORAGE_ROOT: z.string().min(1).optional(),
+  PORT: z.coerce.number().int().positive().max(65535).default(5000),
+  DATABASE_URL: postgresUrl,
+  DIRECT_URL: postgresUrl.optional(),
+  CLIENT_URL: z.url().default("http://localhost:3000"),
+  TRUST_PROXY: z.enum(["true", "false"]).default("false"),
 });
 
-const parsed = envSchema.safeParse(process.env);
+export type Env = z.infer<typeof EnvSchema>;
 
-if (!parsed.success) {
-  // Only report which variables are invalid. Never echo their values.
-  const issues = parsed.error.issues
-    .map((issue) => `${issue.path.join(".") || "env"}: ${issue.message}`)
-    .join("; ");
-  throw new Error(`Invalid environment configuration -> ${issues}`);
+export function parseEnv(source: NodeJS.ProcessEnv = process.env): Env {
+  const result = EnvSchema.safeParse(source);
+
+  if (!result.success) {
+    const issues = result.error.issues
+      .map((issue) => `${issue.path.join(".") || "env"}: ${issue.message}`)
+      .join("; ");
+    throw new Error(`Invalid environment configuration: ${issues}`);
+  }
+
+  return result.data;
 }
-
-export const env = {
-  ...parsed.data,
-  isProd: parsed.data.NODE_ENV === "production",
-  isTest: parsed.data.NODE_ENV === "test",
-};
-
-export type Env = typeof env;

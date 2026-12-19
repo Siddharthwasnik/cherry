@@ -1,8 +1,44 @@
-import { createApp } from "./app";
-import { env } from "./config/env";
+import "dotenv/config";
+import { createApp } from "./app.js";
+import { parseEnv } from "./config/env.js";
+import { createPrismaClient } from "./lib/prisma.js";
 
-const app = createApp();
+const env = parseEnv();
+const prisma = createPrismaClient(env.DATABASE_URL);
+const app = createApp(prisma, {
+  clientUrl: env.CLIENT_URL,
+  trustProxy: env.TRUST_PROXY === "true",
+});
 
-app.listen(env.PORT, () => {
-  console.info(`Cherry API listening on http://localhost:${env.PORT}`);
+const server = app.listen(env.PORT, () => {
+  process.stdout.write(
+    `Cherry API listening on http://localhost:${env.PORT}\n`,
+  );
+});
+
+let shuttingDown = false;
+
+async function shutdown(signal: NodeJS.Signals): Promise<void> {
+  if (shuttingDown) {
+    return;
+  }
+
+  shuttingDown = true;
+  process.stdout.write(`Received ${signal}, shutting down\n`);
+
+  await new Promise<void>((resolve) => {
+    server.close(() => {
+      resolve();
+    });
+  });
+
+  await prisma.$disconnect();
+  process.exit(0);
+}
+
+process.on("SIGINT", () => {
+  void shutdown("SIGINT");
+});
+process.on("SIGTERM", () => {
+  void shutdown("SIGTERM");
 });
