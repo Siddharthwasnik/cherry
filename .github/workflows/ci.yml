@@ -114,6 +114,8 @@ jobs:
       DIRECT_URL: postgresql://cherry:cherry@localhost:5432/cherry_test
       CLIENT_URL: http://localhost:3000
       TRUST_PROXY: "false"
+      SUPABASE_URL: http://127.0.0.1:54321
+      SUPABASE_JWKS_URL: http://127.0.0.1:54321/auth/v1/.well-known/jwks.json
     steps:
       - uses: actions/checkout@v4
 
