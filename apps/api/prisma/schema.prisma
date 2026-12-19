@@ -6,3 +6,178 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum CandidateCategory {
+  UR
+  OBC_NCL
+  SC
+  ST
+  EWS
+
+  @@map("candidate_category")
+}
+
+enum Gender {
+  female
+  male
+  other
+  prefer_not_to_say
+
+  @@map("gender")
+}
+
+enum CompletionStatus {
+  completed
+  pursuing
+
+  @@map("completion_status")
+}
+
+enum ConsentAction {
+  granted
+  withdrawn
+
+  @@map("consent_action")
+}
+
+enum TrackedExamStatus {
+  saved
+  preparing
+  applied
+  admit_card
+  exam_done
+  result_awaited
+  archived
+
+  @@map("tracked_exam_status")
+}
+
+enum ExamDateType {
+  notification_release
+  application_start
+  application_end
+  exam_date
+  result_date
+  custom
+
+  @@map("exam_date_type")
+}
+
+enum DateStatus {
+  expected
+  announced
+  confirmed
+  revised
+
+  @@map("date_status")
+}
+
+model User {
+  id        String   @id @db.Uuid
+  email     String?  @unique @db.VarChar(320)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  dpdpConsents DpdpConsent[]
+  profile      CandidateProfile?
+  trackedExams TrackedExam[]
+
+  @@map("users")
+}
+
+model DpdpConsent {
+  id         String        @id @default(uuid(7)) @db.Uuid
+  userId     String        @map("user_id") @db.Uuid
+  version    String        @db.VarChar(32)
+  action     ConsentAction
+  occurredAt DateTime      @default(now()) @map("occurred_at") @db.Timestamptz(3)
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, occurredAt])
+  @@map("dpdp_consents")
+}
+
+model CandidateProfile {
+  id                    String             @id @default(uuid(7)) @db.Uuid
+  userId                String             @unique @map("user_id") @db.Uuid
+  dateOfBirth           DateTime?          @map("date_of_birth") @db.Date
+  gender                Gender?
+  category              CandidateCategory?
+  degree                String?            @db.VarChar(80)
+  branch                String?            @db.VarChar(80)
+  graduationPercentage  Float?             @map("graduation_percentage")
+  completionStatus      CompletionStatus?  @map("completion_status")
+  courseDurationYears   Int?               @map("course_duration_years") @db.SmallInt
+  standardDurationYears Int?               @map("standard_duration_years") @db.SmallInt
+  completionYear        Int?               @map("completion_year") @db.SmallInt
+  activeBacklogs        Int?               @map("active_backlogs") @db.SmallInt
+  workExperienceMonths  Int?               @map("work_experience_months") @db.SmallInt
+  skills                String[]           @default([])
+  pwbdApplicable        Boolean            @default(false) @map("pwbd_applicable")
+  pwbdPercentage        Int?               @map("pwbd_percentage") @db.SmallInt
+  annualFamilyIncomeInr BigInt?            @map("annual_family_income_inr")
+  stateDomicile         String?            @map("state_domicile") @db.VarChar(80)
+  jobPreferences        Json?              @map("job_preferences") @db.JsonB
+  preparedExams         String[]           @default([]) @map("prepared_exams")
+  createdAt             DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("candidate_profiles")
+}
+
+model TrackedExam {
+  id           String            @id @default(uuid(7)) @db.Uuid
+  userId       String            @map("user_id") @db.Uuid
+  name         String            @db.VarChar(120)
+  organization String?           @db.VarChar(120)
+  status       TrackedExamStatus @default(saved)
+  notes        String?           @db.VarChar(2000)
+  createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dates         TrackedExamDate[]
+  syllabusItems SyllabusItem[]
+
+  @@index([userId, id])
+  @@index([userId, status, id])
+  @@map("tracked_exams")
+}
+
+model TrackedExamDate {
+  id            String       @id @default(uuid(7)) @db.Uuid
+  trackedExamId String       @map("tracked_exam_id") @db.Uuid
+  label         String       @db.VarChar(80)
+  dateType      ExamDateType @map("date_type")
+  dateValue     DateTime?    @map("date_value") @db.Date
+  status        DateStatus   @default(expected)
+  source        String?      @db.VarChar(500)
+  fetchedAt     DateTime     @default(now()) @map("fetched_at") @db.Timestamptz(3)
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  trackedExam TrackedExam @relation(fields: [trackedExamId], references: [id], onDelete: Cascade)
+
+  @@index([trackedExamId])
+  @@map("tracked_exam_dates")
+}
+
+model SyllabusItem {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  trackedExamId String    @map("tracked_exam_id") @db.Uuid
+  title         String    @db.VarChar(120)
+  isCompleted   Boolean   @default(false) @map("is_completed")
+  completedAt   DateTime? @map("completed_at") @db.Timestamptz(3)
+  position      Int       @default(0)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  trackedExam TrackedExam @relation(fields: [trackedExamId], references: [id], onDelete: Cascade)
+
+  @@index([trackedExamId, position])
+  @@map("syllabus_items")
+}
