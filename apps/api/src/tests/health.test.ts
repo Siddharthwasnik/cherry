@@ -3,11 +3,18 @@ import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { createApp } from "../app.js";
 import type { TokenVerifier } from "../auth/token-verifier.js";
+import type { AccountRepository } from "../repositories/account.repository.js";
 import type { HealthDatabase } from "../repositories/health.repository.js";
 
-const config = { clientUrl: "http://localhost:3000", trustProxy: false };
+const config = { corsOrigins: ["http://localhost:3000"], trustProxy: false };
 const auth: TokenVerifier = {
   verify: () => Promise.reject(new Error("unused in health tests")),
+};
+const accounts: AccountRepository = {
+  ensureUser: () => Promise.reject(new Error("unused in health tests")),
+  getConsentSnapshot: () => Promise.reject(new Error("unused")),
+  appendConsent: () => Promise.reject(new Error("unused")),
+  withdrawConsentAndEraseProfile: () => Promise.reject(new Error("unused")),
 };
 
 function database(connected: boolean): HealthDatabase {
@@ -20,7 +27,12 @@ function database(connected: boolean): HealthDatabase {
 }
 
 function createTestApp(connected: boolean) {
-  return createApp({ health: database(connected), auth, config });
+  return createApp({
+    health: database(connected),
+    auth,
+    accounts,
+    config,
+  });
 }
 
 describe("GET /api/v1/health", () => {

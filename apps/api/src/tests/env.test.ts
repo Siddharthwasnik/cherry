@@ -31,6 +31,7 @@ describe("parseEnv", () => {
     expect(env.TRUST_PROXY).toBe("false");
     expect(env.SUPABASE_JWT_AUDIENCE).toBe("authenticated");
     expect(env.supabaseJwtIssuer).toBe(issuer);
+    expect(env.corsOrigins).toEqual(["http://localhost:3000"]);
   });
 
   it("coerces PORT to a number", () => {
@@ -98,6 +99,44 @@ describe("parseEnv", () => {
   ])("rejects CLIENT_URL with %s", (_label, clientUrl) => {
     expect(() => parseEnv({ ...validEnv, CLIENT_URL: clientUrl })).toThrow(
       /CLIENT_URL/,
+    );
+  });
+
+  it("parses CORS_ORIGINS as a comma-separated allowlist", () => {
+    const env = parseEnv({
+      ...validEnv,
+      CORS_ORIGINS: "https://cherry.example, https://admin.cherry.example",
+    });
+
+    expect(env.corsOrigins).toEqual([
+      "https://cherry.example",
+      "https://admin.cherry.example",
+    ]);
+  });
+
+  it("deduplicates CORS_ORIGINS and falls back to CLIENT_URL when empty", () => {
+    expect(
+      parseEnv({
+        ...validEnv,
+        CORS_ORIGINS:
+          "https://cherry.example, https://cherry.example, http://localhost:3000",
+      }).corsOrigins,
+    ).toEqual(["https://cherry.example", "http://localhost:3000"]);
+
+    expect(
+      parseEnv({ ...validEnv, CORS_ORIGINS: "  " }).corsOrigins,
+    ).toEqual(["http://localhost:3000"]);
+  });
+
+  it.each([
+    ["a wildcard", "*"],
+    ["a wildcard entry", "https://cherry.example,*"],
+    ["a path", "https://cherry.example/app"],
+    ["credentials", "https://user:pass@cherry.example"],
+    ["an empty entry", "https://cherry.example,,http://localhost:3000"],
+  ])("rejects CORS_ORIGINS with %s", (_label, origins) => {
+    expect(() => parseEnv({ ...validEnv, CORS_ORIGINS: origins })).toThrow(
+      /CORS_ORIGINS/,
     );
   });
 });

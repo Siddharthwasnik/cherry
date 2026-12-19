@@ -59,14 +59,46 @@ const EnvSchema = z.object({
   SUPABASE_JWKS_URL: z.url(),
   SUPABASE_JWT_ISSUER: z.url().optional(),
   SUPABASE_JWT_AUDIENCE: z.string().min(1).max(100).default("authenticated"),
+  CORS_ORIGINS: z.string().optional(),
 });
 
 export type Env = z.infer<typeof EnvSchema> & {
   supabaseJwtIssuer: string;
+  corsOrigins: string[];
 };
 
 function normalizeIssuer(value: string): string {
   return value.replace(/\/+$/, "");
+}
+
+function parseCorsOrigins(
+  raw: string | undefined,
+  clientUrl: string,
+): string[] {
+  if (raw === undefined || raw.trim() === "") {
+    return [clientUrl];
+  }
+
+  const candidates = raw.split(",").map((value) => value.trim());
+  if (candidates.some((value) => value === "")) {
+    throw new Error(
+      "Invalid environment configuration: CORS_ORIGINS: must be a comma-separated list of exact origins",
+    );
+  }
+
+  const origins: string[] = [];
+  for (const candidate of candidates) {
+    const parsed = exactOriginSchema.safeParse(candidate);
+    if (!parsed.success) {
+      const message = parsed.error.issues[0]?.message ?? "invalid origin";
+      throw new Error(`Invalid environment configuration: CORS_ORIGINS: ${message}`);
+    }
+    if (!origins.includes(parsed.data)) {
+      origins.push(parsed.data);
+    }
+  }
+
+  return origins;
 }
 
 export function parseEnv(source: NodeJS.ProcessEnv = process.env): Env {
@@ -94,5 +126,9 @@ export function parseEnv(source: NodeJS.ProcessEnv = process.env): Env {
   return {
     ...result.data,
     supabaseJwtIssuer: normalizeIssuer(issuer),
+    corsOrigins: parseCorsOrigins(
+      result.data.CORS_ORIGINS,
+      result.data.CLIENT_URL,
+    ),
   };
 }
