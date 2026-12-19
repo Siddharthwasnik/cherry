@@ -8,10 +8,10 @@ Build: monorepo setup, TypeScript config, lint, test runner, PostgreSQL + Prisma
 shared package, environment config, CI that runs build, lint and tests.
 
 Acceptance tests:
-- [x] `npm run build`, `npm run lint`, `npm run typecheck` and `npm test` all pass on a clean clone.
-- [x] API health endpoint returns 200 and confirms the database connection.
-- [x] A shared Zod schema is imported and used by both web and api.
-- [x] No secrets in the repository; `.env.example` exists.
+- [ ] `npm run build`, `npm run lint`, `npm run typecheck` and `npm test` all pass on a clean clone.
+- [ ] API health endpoint returns 200 and confirms the database connection.
+- [ ] A shared Zod schema is imported and used by both web and api.
+- [ ] No secrets in the repository; `.env.example` exists.
 
 ## Phase 1 – Accounts and personal tracker
 Build: sign up and login, user profile (DOB, category, degree, state) with consent,
