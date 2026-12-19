@@ -2,7 +2,7 @@
   "name": "@cherry/shared",
   "version": "0.1.0",
   "private": true,
-  "description": "Validation schemas and domain constants shared by the Cherry API and web app",
+  "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -15,16 +15,15 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "lint": "tsc --noEmit",
-    "test": "vitest run",
-    "prepare": "npm run build"
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
-    "zod": "^3.24.2"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "typescript": "^5.8.2",
-    "vitest": "^3.0.8"
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
   }
 }

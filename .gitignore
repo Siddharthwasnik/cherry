@@ -5,18 +5,29 @@ node_modules/
 dist/
 .next/
 out/
+build/
 *.tsbuildinfo
 
-# Environment files — never commit secrets
+# Environment files (never commit real secrets)
 .env
 .env.*
 !.env.example
 
-# Logs, coverage and OS cruft
-*.log
+# Test output
 coverage/
+
+# Local data
+.storage/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor / OS
 .DS_Store
 Thumbs.db
+.vscode/
+.idea/
 
-# Private local document storage (Phase 2 application documents)
-.storage/
+# Generated Prisma client
+apps/api/src/generated/
