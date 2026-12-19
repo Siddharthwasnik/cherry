@@ -1,0 +1,103 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Lint, typecheck, test and build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Reject committed env files
+        run: |
+          if git ls-files | grep -E '(^|/)\.env($|\.)' | grep -v '\.env\.example$'; then
+            echo "::error::A real .env file is tracked in git"
+            exit 1
+          fi
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+  health:
+    name: Health endpoint against PostgreSQL
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: cherry
+          POSTGRES_PASSWORD: cherry
+          POSTGRES_DB: cherry_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      NODE_ENV: test
+      PORT: 5000
+      DATABASE_URL: postgresql://cherry:cherry@localhost:5432/cherry_test
+      DIRECT_URL: postgresql://cherry:cherry@localhost:5432/cherry_test
+      CLIENT_URL: http://localhost:3000
+      TRUST_PROXY: "false"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build shared package and API
+        run: |
+          npm run build:shared
+          npm run build --workspace @cherry/api
+
+      - name: Start API and require a healthy database
+        run: |
+          node apps/api/dist/server.js > api.log 2>&1 &
+          API_PID=$!
+
+          for _ in $(seq 1 30); do
+            if curl -sf http://localhost:5000/api/v1/health > health.json; then
+              break
+            fi
+            sleep 1
+          done
+
+          cat health.json
+          cat api.log
+
+          node -e "const body = require('./health.json'); if (body.status !== 'ok' || body.database !== 'connected') { console.error('Health check failed', body); process.exit(1); }"
+
+          kill "$API_PID"
