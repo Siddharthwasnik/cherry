@@ -2,7 +2,8 @@
 
 Base path: `/api/v1`
 Default local base URL: `http://localhost:5000/api/v1`
-Authentication: none in Phase 0.
+Authentication: none in Phase 1 yet; accounts endpoints are added in a later
+slice.
 
 ## Conventions
 
@@ -19,8 +20,9 @@ Authentication: none in Phase 0.
   }
   ```
 
-  Error codes: `BAD_REQUEST`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`,
-  `CONFLICT`, `RATE_LIMITED`, `INTERNAL_ERROR`, `SERVICE_UNAVAILABLE`.
+  Error codes: `BAD_REQUEST`, `UNAUTHORIZED`, `FORBIDDEN`, `CONSENT_REQUIRED`,
+  `NOT_FOUND`, `CONFLICT`, `RATE_LIMITED`, `INTERNAL_ERROR`,
+  `SERVICE_UNAVAILABLE`.
   `details` is optional.
 - CORS allows the configured `CLIENT_URL` origin with credentials.
 - The request logger records method, path without query string, status code
@@ -69,7 +71,23 @@ Content-Type: application/json
 The endpoint never returns database error messages, connection strings or
 credentials.
 
+## Phase 1 shared contracts
+
+The Phase 1 request/response contracts are defined in `@cherry/shared` and have
+no HTTP endpoints wired yet:
+
+- Consent: `ConsentEventSchema`, `ConsentCreateSchema`, `ConsentStateSchema`,
+  `MeResponseSchema`, `WithdrawConsentResponseSchema`. The API contract keeps the
+  `Consent*` naming and `/api/v1/me/consents` paths; the backing database table
+  is `dpdp_consents` (see [`docs/models.md`](models.md)).
+- Profile: `CandidateProfileSchema`, `CandidateProfileCreateSchema`,
+  `CandidateProfilePatchSchema`, `ProfileResponseSchema`.
+- Tracker: tracked exam, date and syllabus item create/update/response schemas,
+  plus `ListExamsQuerySchema` with UUIDv7 `id` cursors.
+- Account: `DeleteAccountSchema` and `DataExportSchema`.
+
 ## Future endpoints
 
-Accounts, tracked exams, recruitment data and eligibility endpoints are added
-in later phases and will be documented here as they are implemented.
+Accounts, profile/consent, tracked exams, recruitment data and eligibility
+endpoints are added in later phases and will be documented here as they are
+implemented.

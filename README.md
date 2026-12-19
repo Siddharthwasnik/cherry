@@ -3,10 +3,10 @@
 Cherry helps Indian government-job aspirants track recruitment notifications,
 check eligibility against versioned rules, and plan syllabus preparation.
 
-> **Status: Phase 0 – Foundation.** This repository currently contains the
-> monorepo, shared Zod schemas, the API health endpoint and a web readiness
-> page. Accounts, recruitment data, eligibility, reminders, the planner and AI
-> extraction arrive in later phases — see [`ROADMAP.md`](ROADMAP.md).
+> **Status: Phase 1 – Accounts and personal tracker (in progress).** Phase 0 is
+> complete; Phase 1 shared contracts and the initial database schema/migration
+> are in place. Accounts, profile/consent, tracker endpoints and UI are next.
+> See [`ROADMAP.md`](ROADMAP.md).
 
 ## Repository layout
 
@@ -94,7 +94,7 @@ No `.env*` file other than `.env.example` may be committed.
 | `npm run build`               | Build shared package, API and web app                              |
 | `npm run lint`                | Run ESLint across the repository                                   |
 | `npm run typecheck`           | Run `tsc --noEmit` for every workspace                             |
-| `npm test`                    | Run all Vitest suites (no database or `.env` required)             |
+| `npm test`                    | Run all Vitest suites (database integration tests run when `DIRECT_URL`/`DATABASE_URL` is configured, otherwise they are skipped) |
 | `npm run dev:api`             | Start the API with watch mode                                      |
 | `npm run dev:web`             | Start the Next.js dev server                                       |
 | `npm run start:api`           | Start the built API                                                |
@@ -124,9 +124,8 @@ Both bodies are validated with the shared `HealthResponseSchema`. See
   `apps/api/prisma/schema.prisma`.
 - The API runtime connects with `DATABASE_URL` through `@prisma/adapter-pg`.
   Prisma CLI commands use `DIRECT_URL` (falling back to `DATABASE_URL`).
-- Phase 0 defines the generator and PostgreSQL datasource only — **no domain
-  models yet**. Phase 1 introduces the first models and migration. See
-  [`docs/models.md`](docs/models.md).
+- Phase 1 defines the accounts, profile, consent and personal tracker models
+  in `apps/api/prisma/schema.prisma`. See [`docs/models.md`](docs/models.md).
 - The generated client is written to `apps/api/src/generated/prisma` and is
   gitignored. `npm install` regenerates it.
 - `apps/api/scripts/reset-dev-db.sql` drops and recreates the `public` schema
@@ -147,15 +146,24 @@ npm test
 npm run build
 ```
 
-All unit tests run offline and mock the database. The API health check against
-a real database is exercised locally and in CI.
+Unit tests run offline and mock the database. When `DIRECT_URL`/`DATABASE_URL`
+is configured (for example from `apps/api/.env`), the API test suite also runs
+database integration tests against that database. They require the committed
+migrations to be applied and the `anon` and `authenticated` roles to exist; the
+RLS test verifies every table has RLS enabled, no policies, no grants to
+`anon`/`authenticated`/`PUBLIC`, no leaked default privileges, and denies direct
+role selects. The schema tests verify CHECK constraints and array column rules.
 
 ## CI
 
 `.github/workflows/ci.yml` runs lint, typecheck, tests and the build on Node 24,
-rejects tracked `.env*` files other than `.env.example`, and runs a separate
-job against a PostgreSQL 16 service that starts the API and requires
-`/api/v1/health` to return `200` with `database: "connected"`.
+rejects tracked `.env*` files other than `.env.example`, and has two jobs
+against PostgreSQL 16 services:
+
+- `database` creates the `anon`/`authenticated` roles, applies migrations and
+  runs the API test suite including the constraint and RLS tests.
+- `health` starts the API and requires `/api/v1/health` to return `200` with
+  `database: "connected"`.
 
 ## Security and privacy
 
@@ -163,8 +171,9 @@ job against a PostgreSQL 16 service that starts the API and requires
   `node_modules`, build output, generated Prisma client and real env files.
 - The request logger records method, path without query string, status and
   duration. Request bodies, headers and query strings are never logged.
-- Phase 0 stores no personal data. The DPDP Act 2023 rules in
-  [`CLAUDE.md`](CLAUDE.md) apply to all later phases.
+- Phase 0 stores no personal data. The Phase 1 schema defines the consent and
+  personal-data tables, but no accounts/profile/tracker endpoints are wired yet.
+  The DPDP Act 2023 rules in [`CLAUDE.md`](CLAUDE.md) apply to all phases.
 - Provider keys (Supabase API keys, `GEMINI_API_KEY`, etc.) are not needed in
   Phase 0 and should stay out of the env file until the phase that uses them.
 

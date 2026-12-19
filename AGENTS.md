@@ -21,7 +21,7 @@ Cherry helps Indian B.Tech CSE graduates and government-job aspirants track exam
 - **Sensitive fields:** caste category, DOB, disability status/percentage, income, and uploaded certificates.
 - **Never** log sensitive fields in server logs, error payloads, or analytics, and never include them in AI prompts unless explicitly required.
 - Store uploaded documents privately; serve only via short-lived signed URLs.
-- Track explicit user consent (`dpdpConsentAt`, `dpdpConsentVersion`) before storing or processing sensitive profile data.
+- Track explicit user consent in append-only `dpdp_consents` events (`version`, `action`, `occurred_at`) before storing or processing sensitive profile data.
 
 ## External Sources
 - Respect `robots.txt` and site terms of service.
