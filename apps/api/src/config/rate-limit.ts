@@ -65,7 +65,7 @@ export function createRateLimiters(
  *   const limiter = createRateLimiter("global");
  *   limiter.trustProxy();
  */
-export function trustRateLimiter(limiter: ReturnType<typeof createRateLimiter>): void {
+export function trustRateLimiter(_limiter: ReturnType<typeof createRateLimiter>): void {
   // express-rate-limit v8 uses a middleware approach for trust proxy
   // The trust proxy setting is configured via app.use() setting
 }

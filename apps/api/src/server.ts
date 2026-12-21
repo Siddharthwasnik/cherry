@@ -4,6 +4,10 @@ import { createSupabaseTokenVerifier } from "./auth/token-verifier.js";
 import { parseEnv } from "./config/env.js";
 import { createPrismaClient } from "./lib/prisma.js";
 import { createPrismaAccountRepository } from "./repositories/account.repository.js";
+import { createPrismaEligibilityRepository } from "./repositories/eligibility.repository.js";
+import { createPrismaProfileRepository } from "./repositories/profile.repository.js";
+import { createPrismaRecruitmentRepository } from "./repositories/recruitment.repository.js";
+import { createPrismaTrackerRepository } from "./repositories/tracker.repository.js";
 
 const env = parseEnv();
 const prisma = createPrismaClient(env.DATABASE_URL);
@@ -15,6 +19,10 @@ const app = createApp({
     audience: env.SUPABASE_JWT_AUDIENCE,
   }),
   accounts: createPrismaAccountRepository(prisma),
+  profiles: createPrismaProfileRepository(prisma),
+  tracker: createPrismaTrackerRepository(prisma),
+  recruitment: createPrismaRecruitmentRepository(prisma),
+  eligibility: createPrismaEligibilityRepository(prisma),
   config: {
     corsOrigins: env.corsOrigins,
     trustProxy: env.TRUST_PROXY === "true",

@@ -38,3 +38,15 @@ export function unauthorizedError(): ApiError {
 export function forbiddenError(message: string): ApiError {
   return new ApiError(403, "FORBIDDEN", message);
 }
+
+export function consentRequiredError(): ApiError {
+  return new ApiError(
+    403,
+    "CONSENT_REQUIRED",
+    "DPDP consent is required before storing or processing profile data",
+  );
+}
+
+export function notFoundError(message = "Resource not found"): ApiError {
+  return new ApiError(404, "NOT_FOUND", message);
+}

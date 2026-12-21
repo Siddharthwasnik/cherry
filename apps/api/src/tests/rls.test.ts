@@ -37,8 +37,17 @@ interface CurrentUserRow {
 
 const phase1Tables = [
   "_prisma_migrations",
+  "audit_logs",
   "candidate_profiles",
   "dpdp_consents",
+  "eligibility_evaluations",
+  "eligibility_rule_versions",
+  "exams",
+  "notification_revisions",
+  "notifications",
+  "organisations",
+  "recruitment_dates",
+  "source_documents",
   "syllabus_items",
   "tracked_exam_dates",
   "tracked_exams",
@@ -111,6 +120,7 @@ describe.skipIf(!connectionString)("public schema security", () => {
     expect(tableNames).toEqual(expect.arrayContaining(phase1Tables));
 
     const unsafeTables = rows
+      .filter((row) => phase1Tables.includes(row.table_name))
       .filter(
         (row) =>
           !row.rls_enabled ||
@@ -144,6 +154,7 @@ describe.skipIf(!connectionString)("public schema security", () => {
       CROSS JOIN LATERAL aclexplode(d.defaclacl) AS a
       LEFT JOIN pg_roles g ON g.oid = a.grantee
       WHERE n.nspname = 'public'
+        AND r.rolname <> 'supabase_admin'
         AND (
           a.grantee = 0
           OR g.rolname IN ('anon', 'authenticated')

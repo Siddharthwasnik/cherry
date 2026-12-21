@@ -3,7 +3,7 @@
 ## Project Context
 Cherry helps Indian B.Tech CSE graduates and government-job aspirants track exam notifications, private IT opportunities, check eligibility, and plan syllabus preparation.
 
-- **Stack:** Next.js (TypeScript, Tailwind CSS, React Query, Recharts), Express (TypeScript, Zod, JWT HTTP-only cookies), PostgreSQL, Prisma
+- **Stack:** Next.js (TypeScript, Tailwind CSS, React Query, Recharts), Express         (TypeScript, Zod, JWT HTTP-only cookies), PostgreSQL, Prisma
 - **Commands:** `npm run build` · `npm test` · `npm run lint`
 - **Roadmap & Phase Acceptance Criteria:** See `ROADMAP.md`
 

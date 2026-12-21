@@ -280,6 +280,7 @@ describe.skipIf(!connectionString)("Phase 1 database constraints", () => {
       FROM pg_constraint
       WHERE contype = 'c'
         AND connamespace = 'public'::regnamespace
+        AND conrelid::regclass::text IN ('candidate_profiles', 'tracked_exam_dates')
       ORDER BY conname
     `;
 

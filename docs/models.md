@@ -50,6 +50,51 @@ record. RLS is enabled with no policies on every table in `public` (including
 `authenticated`, and `PUBLIC`. Default privileges in `public` are revoked for
 `anon` and `authenticated` so future migration objects do not inherit grants.
 
+## Phase 2 status
+
+Phase 2 recruitment intelligence lives in separate tables from personal data,
+added by `20261220153500_phase2_recruitment_data` and refined by
+`20261220213000_phase2_schema_cleanup`. RLS is enabled with no policies and all
+privileges are revoked from `anon`, `authenticated`, and `PUBLIC` on every
+Phase 2 table, matching Phase 1.
+
+| Table | Purpose | Key columns and rules |
+| ----- | ------- | --------------------- |
+| `organisations` | Recruiting bodies | `name` unique; nullable `short_name`, `website`, `category`; cascades exams |
+| `exams` | Exams offered by an organisation | Unique `(organisation_id, name)`; unique `slug`; cascades notifications |
+| `notifications` | Notification for an exam | Unique `(exam_id, title)`; partial unique `(exam_id, advt_number)`; `current_revision_number` references `notification_revisions` via deferrable composite FK |
+| `notification_revisions` | Immutable revision history | Unique `(notification_id, revision_number)`; `created_by_id` FK, nullable `verified_by_id` + `verified_at` (must be set together when `is_verified`), optional evidence document/page/quote; `CHECK` constraints on revision number, vacancies, evidence page, verification consistency |
+| `source_documents` | Original source material | `source_url`, nullable `storage_path`, `document_type` in (`pdf`, `webpage`, `corrigendum`), `fetched_at`, optional SHA-256 checksum; linked to notification, dates, and revision evidence |
+| `recruitment_dates` | Verified dates per notification revision | Composite FK `(notification_id, revision_number)` to `notification_revisions` (cascade); unique `(notification_id, revision_number, date_type)`; `status` in (`expected`, `announced`, `confirmed`, `revised`); nullable `date_value DATE`; `source`, optional `source_document_id`, evidence page/quote, `fetched_at`, `verified_by_id`/`verified_at` paired by `CHECK` |
+| `audit_logs` | Append-only admin change log | `actor_id` FK restricted delete; `entity_type`, `entity_id`, `action`, nullable `before_json`/`after_json` JSONB, `occurred_at`; indexed by entity and time |
+
+Expected dates are stored with `status = 'expected'`; the API derives
+`isEstimate` and `displayLabel` (e.g. `Expected (Estimate)`) so the estimate
+label is never lost. Verified records are never overwritten: edits create a new
+`notification_revisions` row and the previous revision is preserved.
+
+## Phase 3 status
+
+Phase 3 eligibility models are added by
+`20261221120000_phase3_eligibility_checker`. Eligibility rules are versioned
+recruitment data separated from personal data; evaluations are user-owned
+snapshots. RLS is enabled with no policies and all privileges are revoked from
+`anon`, `authenticated`, and `PUBLIC`, matching Phases 1–2.
+
+| Table | Purpose | Key columns and rules |
+| ----- | ------- | --------------------- |
+| `eligibility_rule_versions` | Immutable, notification-scoped rule versions | Unique `(notification_id, version_number)`; `notification_id` FK cascade; nullable `cutoff_date DATE`, `min_age_years`, `max_age_years` (CHECK 0–120 and min ≤ max), `age_relaxations JSONB`, `education JSONB`; `published_at`; `created_by_id` FK restricted delete; trigger `eligibility_rule_versions_immutable` rejects UPDATEs |
+| `eligibility_evaluations` | Persisted user eligibility result snapshots | `user_id` FK cascade; `notification_id` FK cascade; nullable `rule_version_id` FK set null; `result_status` (`eligible`, `not_eligible`, `cannot_determine`); `deciding_rule`; `reasons JSONB`; `evaluated_at`; indexed `(user_id, notification_id, evaluated_at)` and `rule_version_id` |
+
+New enum: `EligibilityResultStatus` → `eligibility_result_status` (`eligible`,
+`not_eligible`, `cannot_determine`).
+
+Each `eligibility_evaluations` row references the exact `rule_version_id`
+evaluated, so publishing a new rule version does not alter past result history.
+Rule payloads (`age_relaxations`, `education`) can be null or partial; the
+deterministic evaluator returns `cannot_determine` for missing criteria rather
+than guessing.
+
 ## Modelling rules
 
 From [`CLAUDE.md`](../CLAUDE.md):
@@ -78,8 +123,8 @@ From [`CLAUDE.md`](../CLAUDE.md):
 
 | Phase | Area                  | Examples (to be finalised with the owner)                                  |
 | ----- | --------------------- | -------------------------------------------------------------------------- |
-| 2     | Recruitment data      | Organisation, Exam, Notification, dates, source documents, revisions, audit |
-| 3     | Eligibility           | Versioned eligibility rules and evaluation results                        |
+| 2     | Recruitment data      | Implemented: `Organisation`, `Exam`, `Notification`, `NotificationRevision`, `RecruitmentDate`, `SourceDocument`, `AuditLog` |
+| 3     | Eligibility           | Implemented: `EligibilityRuleVersion`, `EligibilityEvaluation`             |
 | 4     | Reminders             | Reminder schedules and delivery records                                    |
 | 5     | Study planner         | Plans, daily tasks, topic progress                                         |
 | 6     | Extraction            | Extraction runs, evidence, review queue entries                            |

@@ -3,10 +3,13 @@
 Cherry helps Indian government-job aspirants track recruitment notifications,
 check eligibility against versioned rules, and plan syllabus preparation.
 
-> **Status: Phase 1 – Accounts and personal tracker (in progress).** Phase 0 is
-> complete; Phase 1 shared contracts and the initial database schema/migration
-> are in place. Accounts, profile/consent, tracker endpoints and UI are next.
-> See [`ROADMAP.md`](ROADMAP.md).
+> **Status: Phase 3 – Eligibility checker (implemented).** Phase 0, Phase 1
+> (accounts, DPDP profile/consent, personal tracker and syllabus), Phase 2
+> (verified recruitment data, revisions, source documents, audit log and admin
+> UI) and Phase 3 (versioned eligibility rules, cutoff-date age calculation,
+> stacked relaxations, rule-by-rule explanations, API and web eligibility card)
+> are implemented with passing lint, typecheck, tests and build. See
+> [`ROADMAP.md`](ROADMAP.md).
 
 ## Repository layout
 
@@ -77,13 +80,19 @@ them.
 | `DATABASE_URL` | Yes      | —                        | PostgreSQL URL used by the API runtime                                  |
 | `DIRECT_URL`   | No       | falls back to `DATABASE_URL` | Direct/session PostgreSQL URL used by Prisma CLI (migrations, `db execute`) |
 | `CLIENT_URL`   | No       | `http://localhost:3000`  | Allowed CORS origin                                                     |
+| `CORS_ORIGINS` | No       | falls back to `CLIENT_URL` | Comma-separated exact allowed origins                                 |
 | `TRUST_PROXY`  | No       | `false`                  | Set to `true` only behind a trusted reverse proxy                       |
+| `SUPABASE_JWKS_URL` | Yes | —                    | Supabase JWKS endpoint for access-token verification                    |
+| `SUPABASE_URL` or `SUPABASE_JWT_ISSUER` | Yes | —       | JWT issuer; derived from `SUPABASE_URL` (`<url>/auth/v1`) when set       |
+| `SUPABASE_JWT_AUDIENCE` | No | `authenticated`           | Expected JWT audience                                                   |
 
 ### Web (`apps/web/.env.local`)
 
 | Variable              | Required | Default                          | Purpose                     |
 | --------------------- | -------- | -------------------------------- | --------------------------- |
 | `NEXT_PUBLIC_API_URL` | No       | `http://localhost:5000/api/v1`   | Base URL of the Cherry API  |
+| `NEXT_PUBLIC_SUPABASE_URL` | Yes | —                             | Supabase project URL used for auth |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Yes | —                  | Supabase publishable (anon) key |
 
 No `.env*` file other than `.env.example` may be committed.
 
@@ -124,8 +133,10 @@ Both bodies are validated with the shared `HealthResponseSchema`. See
   `apps/api/prisma/schema.prisma`.
 - The API runtime connects with `DATABASE_URL` through `@prisma/adapter-pg`.
   Prisma CLI commands use `DIRECT_URL` (falling back to `DATABASE_URL`).
-- Phase 1 defines the accounts, profile, consent and personal tracker models
-  in `apps/api/prisma/schema.prisma`. See [`docs/models.md`](docs/models.md).
+- Phase 1 defines the accounts, profile, consent and personal tracker models;
+  Phase 2 adds organisations, exams, notifications, revision history, source
+  documents, recruitment dates and audit logs in separate tables. See
+  [`docs/models.md`](docs/models.md).
 - The generated client is written to `apps/api/src/generated/prisma` and is
   gitignored. `npm install` regenerates it.
 - `apps/api/scripts/reset-dev-db.sql` drops and recreates the `public` schema
@@ -171,9 +182,10 @@ against PostgreSQL 16 services:
   `node_modules`, build output, generated Prisma client and real env files.
 - The request logger records method, path without query string, status and
   duration. Request bodies, headers and query strings are never logged.
-- Phase 0 stores no personal data. The Phase 1 schema defines the consent and
-  personal-data tables, but no accounts/profile/tracker endpoints are wired yet.
-  The DPDP Act 2023 rules in [`CLAUDE.md`](CLAUDE.md) apply to all phases.
+- Phase 1 stores personal data only after an explicit DPDP consent event is
+  recorded in the append-only `dpdp_consents` table. Phase 2 recruitment data
+  lives in separate tables. The DPDP Act 2023 rules in [`CLAUDE.md`](CLAUDE.md)
+  apply to all phases.
 - Provider keys (Supabase API keys, `GEMINI_API_KEY`, etc.) are not needed in
   Phase 0 and should stay out of the env file until the phase that uses them.
 

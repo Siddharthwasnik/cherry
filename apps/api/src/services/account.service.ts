@@ -1,9 +1,11 @@
 import {
   DPDP_CONSENT_VERSION,
+  DataExportSchema,
   MeResponseSchema,
   WithdrawConsentResponseSchema,
   type ConsentCreate,
   type ConsentState,
+  type DataExport,
   type MeResponse,
   type WithdrawConsentResponse,
 } from "@cherry/shared";
@@ -14,6 +16,10 @@ import type {
   ConsentSnapshot,
   UserRecord,
 } from "../repositories/account.repository.js";
+import type { ProfileRepository } from "../repositories/profile.repository.js";
+import type { TrackerRepository } from "../repositories/tracker.repository.js";
+import { toCandidateProfile } from "./profile.service.js";
+import { toTrackedExamDetail } from "./tracker.service.js";
 
 function toConsentEvent(event: ConsentEventRecord) {
   return {
@@ -97,4 +103,37 @@ export async function withdrawConsent(
   return WithdrawConsentResponseSchema.parse({
     consent: toConsentState(snapshot),
   });
+}
+
+export async function exportMyData(
+  accounts: AccountRepository,
+  profiles: ProfileRepository,
+  tracker: TrackerRepository,
+  userId: string,
+): Promise<DataExport> {
+  const user = await accounts.ensureUser(userId);
+  const [consents, profile, exams] = await Promise.all([
+    accounts.listConsents(userId),
+    profiles.findByUserId(userId),
+    tracker.listAllExamsForExport(userId),
+  ]);
+
+  return DataExportSchema.parse({
+    formatVersion: "1",
+    exportedAt: new Date().toISOString(),
+    user: {
+      id: user.id,
+      email: null,
+    },
+    consents: consents.map(toConsentEvent),
+    profile: profile ? toCandidateProfile(profile) : null,
+    trackedExams: exams.map(toTrackedExamDetail),
+  });
+}
+
+export async function deleteMyAccount(
+  accounts: AccountRepository,
+  userId: string,
+): Promise<void> {
+  await accounts.deleteUserAccount(userId);
 }

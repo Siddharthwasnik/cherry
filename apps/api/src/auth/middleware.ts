@@ -98,3 +98,18 @@ export const requireConfirmedEmail: RequestHandler = (_req, res, next) => {
 
   next();
 };
+
+export const requireAdmin: RequestHandler = (_req, res, next) => {
+  const auth = getAuthenticatedToken(res);
+  if (!auth) {
+    next(unauthorizedError());
+    return;
+  }
+
+  if (auth.isAnonymous || !auth.emailVerified || auth.isAdmin !== true) {
+    next(forbiddenError("Admin access required"));
+    return;
+  }
+
+  next();
+};

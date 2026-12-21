@@ -14,7 +14,9 @@ const accounts: AccountRepository = {
   ensureUser: () => Promise.reject(new Error("unused in health tests")),
   getConsentSnapshot: () => Promise.reject(new Error("unused")),
   appendConsent: () => Promise.reject(new Error("unused")),
+  listConsents: () => Promise.reject(new Error("unused")),
   withdrawConsentAndEraseProfile: () => Promise.reject(new Error("unused")),
+  deleteUserAccount: () => Promise.reject(new Error("unused")),
 };
 
 function database(connected: boolean): HealthDatabase {

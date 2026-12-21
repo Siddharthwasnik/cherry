@@ -31,10 +31,12 @@ export interface AccountRepository {
     version: string,
     action: ConsentActionValue,
   ): Promise<void>;
+  listConsents(userId: string): Promise<ConsentEventRecord[]>;
   withdrawConsentAndEraseProfile(
     userId: string,
     version: string,
   ): Promise<void>;
+  deleteUserAccount(userId: string): Promise<void>;
 }
 
 const userSelect = {
@@ -120,6 +122,14 @@ export function createPrismaAccountRepository(
     });
   }
 
+  async function listConsents(userId: string): Promise<ConsentEventRecord[]> {
+    return prisma.dpdpConsent.findMany({
+      where: { userId },
+      orderBy: [{ occurredAt: "asc" }, { id: "asc" }],
+      select: consentSelect,
+    });
+  }
+
   async function withdrawConsentAndEraseProfile(
     userId: string,
     version: string,
@@ -142,10 +152,18 @@ export function createPrismaAccountRepository(
     ]);
   }
 
+  async function deleteUserAccount(userId: string): Promise<void> {
+    await prisma.user.deleteMany({
+      where: { id: userId },
+    });
+  }
+
   return {
     ensureUser,
     getConsentSnapshot,
     appendConsent,
+    listConsents,
     withdrawConsentAndEraseProfile,
+    deleteUserAccount,
   };
 }

@@ -1,39 +1,47 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const PROD_BUILD_DIR = resolve("apps/web/.next");
+const PROD_BUILD_DIR = resolve(import.meta.dirname, "../.next");
+const FORBIDDEN_PATTERNS = [
+  "SUPABASE_SECRET_KEY",
+  "SUPABASE_SERVICE_ROLE_KEY",
+  "DATABASE_URL",
+  "DIRECT_URL",
+];
+
+function collectFiles(dir: string): string[] {
+  if (!existsSync(dir)) return [];
+  const results: string[] = [];
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry);
+    const stat = statSync(full);
+    if (stat.isDirectory()) {
+      results.push(...collectFiles(full));
+    } else if (/\.(js|mjs|html|json|txt)$/u.test(entry)) {
+      results.push(full);
+    }
+  }
+  return results;
+}
 
 describe("production build secret scan", () => {
-  it("fails if SUPABASE_SECRET_KEY appears in build output", () => {
+  it("fails if server secrets appear in web build output", () => {
     const files = [
-      "index.html",
-      "server/pages/index.js",
-      "server/app/layout.js",
+      ...collectFiles(join(PROD_BUILD_DIR, "static")),
+      ...collectFiles(join(PROD_BUILD_DIR, "server/app")),
     ];
 
-    let foundSecret = false;
-    let foundInFile = "";
-
+    const leaks: string[] = [];
     for (const file of files) {
-      const filePath = resolve(PROD_BUILD_DIR, file);
-      try {
-        const content = readFileSync(filePath, "utf8");
-        if (content.includes("SUPABASE_SECRET_KEY")) {
-          foundSecret = true;
-          foundInFile = file;
-          break;
+      const content = readFileSync(file, "utf8");
+      for (const pattern of FORBIDDEN_PATTERNS) {
+        if (content.includes(pattern)) {
+          leaks.push(`${pattern} in ${file}`);
         }
-      } catch {
-        // File may not exist in all builds
       }
     }
 
-    expect(foundSecret).toBe(false);
-    if (foundSecret) {
-      throw new Error(
-        `SUPABASE_SECRET_KEY found in ${foundInFile} - secret values must not appear in production build output`,
-      );
-    }
+    expect(leaks).toEqual([]);
   });
 });

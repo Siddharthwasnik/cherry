@@ -72,15 +72,28 @@ enum DateStatus {
   @@map("date_status")
 }
 
+enum EligibilityResultStatus {
+  eligible
+  not_eligible
+  cannot_determine
+
+  @@map("eligibility_result_status")
+}
+
 model User {
   id        String   @id @db.Uuid
-  email     String?  @unique @db.VarChar(320)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  dpdpConsents DpdpConsent[]
-  profile      CandidateProfile?
-  trackedExams TrackedExam[]
+  dpdpConsents         DpdpConsent[]
+  profile              CandidateProfile?
+  trackedExams         TrackedExam[]
+  createdRevisions     NotificationRevision[] @relation("RevisionCreatedBy")
+  verifiedRevisions    NotificationRevision[] @relation("RevisionVerifiedBy")
+  verifiedDates        RecruitmentDate[]      @relation("DateVerifiedBy")
+  auditLogs            AuditLog[]             @relation("AuditActor")
+  eligibilityRules     EligibilityRuleVersion[] @relation("EligibilityRuleCreatedBy")
+  eligibilityEvaluations EligibilityEvaluation[]
 
   @@map("users")
 }
@@ -180,4 +193,190 @@ model SyllabusItem {
 
   @@index([trackedExamId, position])
   @@map("syllabus_items")
+}
+
+model Organisation {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  name      String   @unique @db.VarChar(120)
+  shortName String?  @map("short_name") @db.VarChar(40)
+  website   String?  @db.VarChar(500)
+  category  String?  @db.VarChar(60)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  exams Exam[]
+
+  @@map("organisations")
+}
+
+model Exam {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organisationId String   @map("organisation_id") @db.Uuid
+  name           String   @db.VarChar(160)
+  slug           String   @unique @db.VarChar(160)
+  description    String?  @db.VarChar(2000)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organisation  Organisation   @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  notifications Notification[]
+
+  @@unique([organisationId, name])
+  @@index([organisationId])
+  @@map("exams")
+}
+
+model Notification {
+  id                    String   @id @default(uuid(7)) @db.Uuid
+  examId                String   @map("exam_id") @db.Uuid
+  title                 String   @db.VarChar(200)
+  advtNumber            String?  @map("advt_number") @db.VarChar(80)
+  currentRevisionNumber Int      @default(1) @map("current_revision_number")
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  exam            Exam                   @relation(fields: [examId], references: [id], onDelete: Cascade)
+  revisions       NotificationRevision[]
+  sourceDocuments SourceDocument[]
+  dates           RecruitmentDate[]
+  eligibilityRuleVersions EligibilityRuleVersion[]
+  eligibilityEvaluations  EligibilityEvaluation[]
+
+  @@unique([examId, title])
+  @@index([examId])
+  @@map("notifications")
+}
+
+model NotificationRevision {
+  id                 String    @id @default(uuid(7)) @db.Uuid
+  notificationId     String    @map("notification_id") @db.Uuid
+  revisionNumber     Int       @map("revision_number")
+  title              String    @db.VarChar(200)
+  advtNumber         String?   @map("advt_number") @db.VarChar(80)
+  vacancies          Int?
+  summary            String?   @db.VarChar(4000)
+  rulesSummary       String?   @map("rules_summary") @db.VarChar(4000)
+  isVerified         Boolean   @default(false) @map("is_verified")
+  verifiedById       String?   @map("verified_by_id") @db.Uuid
+  verifiedAt         DateTime? @map("verified_at") @db.Timestamptz(3)
+  createdById        String    @map("created_by_id") @db.Uuid
+  evidenceDocumentId String?   @map("evidence_document_id") @db.Uuid
+  evidencePage       Int?      @map("evidence_page")
+  evidenceQuote      String?   @map("evidence_quote") @db.VarChar(1000)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  notification     Notification      @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  createdBy        User              @relation("RevisionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  verifiedBy       User?             @relation("RevisionVerifiedBy", fields: [verifiedById], references: [id], onDelete: Restrict)
+  evidenceDocument SourceDocument?   @relation("RevisionEvidenceDoc", fields: [evidenceDocumentId], references: [id], onDelete: SetNull)
+  dates            RecruitmentDate[] @relation("RevisionDates")
+
+  @@unique([notificationId, revisionNumber])
+  @@index([notificationId, revisionNumber])
+  @@map("notification_revisions")
+}
+
+model SourceDocument {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  notificationId String   @map("notification_id") @db.Uuid
+  title          String   @db.VarChar(200)
+  sourceUrl      String   @map("source_url") @db.VarChar(1000)
+  storagePath    String?  @map("storage_path") @db.VarChar(500)
+  documentType   String   @map("document_type") @db.VarChar(40)
+  fetchedAt      DateTime @default(now()) @map("fetched_at") @db.Timestamptz(3)
+  checksumSha256 String?  @map("checksum_sha256") @db.VarChar(64)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  notification      Notification           @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  dates             RecruitmentDate[]
+  revisionEvidences NotificationRevision[] @relation("RevisionEvidenceDoc")
+
+  @@index([notificationId])
+  @@map("source_documents")
+}
+
+model RecruitmentDate {
+  id               String       @id @default(uuid(7)) @db.Uuid
+  notificationId   String       @map("notification_id") @db.Uuid
+  revisionNumber   Int          @default(1) @map("revision_number")
+  label            String       @db.VarChar(100)
+  dateType         ExamDateType @map("date_type")
+  dateValue        DateTime?    @map("date_value") @db.Date
+  status           DateStatus   @default(expected)
+  source           String?      @db.VarChar(500)
+  sourceDocumentId String?      @map("source_document_id") @db.Uuid
+  evidencePage     Int?         @map("evidence_page")
+  evidenceQuote    String?      @map("evidence_quote") @db.VarChar(1000)
+  fetchedAt        DateTime     @default(now()) @map("fetched_at") @db.Timestamptz(3)
+  verifiedById     String?      @map("verified_by_id") @db.Uuid
+  verifiedAt       DateTime?    @map("verified_at") @db.Timestamptz(3)
+  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  notification   Notification         @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  revision       NotificationRevision @relation("RevisionDates", fields: [notificationId, revisionNumber], references: [notificationId, revisionNumber], onDelete: Cascade)
+  sourceDocument SourceDocument?      @relation(fields: [sourceDocumentId], references: [id], onDelete: SetNull)
+  verifiedBy     User?                @relation("DateVerifiedBy", fields: [verifiedById], references: [id], onDelete: Restrict)
+
+  @@unique([notificationId, revisionNumber, dateType])
+  @@index([notificationId, revisionNumber])
+  @@map("recruitment_dates")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  actorId    String   @map("actor_id") @db.Uuid
+  entityType String   @map("entity_type") @db.VarChar(60)
+  entityId   String   @map("entity_id") @db.VarChar(120)
+  action     String   @db.VarChar(40)
+  beforeJson Json?    @map("before_json") @db.JsonB
+  afterJson  Json?    @map("after_json") @db.JsonB
+  occurredAt DateTime @default(now()) @map("occurred_at") @db.Timestamptz(3)
+
+  actor User @relation("AuditActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([entityType, entityId])
+  @@index([occurredAt])
+  @@map("audit_logs")
+}
+
+model EligibilityRuleVersion {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  notificationId String    @map("notification_id") @db.Uuid
+  versionNumber  Int       @map("version_number")
+  cutoffDate     DateTime? @map("cutoff_date") @db.Date
+  minAgeYears    Int?      @map("min_age_years") @db.SmallInt
+  maxAgeYears    Int?      @map("max_age_years") @db.SmallInt
+  ageRelaxations Json?     @map("age_relaxations") @db.JsonB
+  education      Json?     @db.JsonB
+  publishedAt    DateTime  @default(now()) @map("published_at") @db.Timestamptz(3)
+  createdById    String    @map("created_by_id") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  notification Notification             @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  createdBy    User                     @relation("EligibilityRuleCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  evaluations  EligibilityEvaluation[]
+
+  @@unique([notificationId, versionNumber])
+  @@index([notificationId, versionNumber])
+  @@map("eligibility_rule_versions")
+}
+
+model EligibilityEvaluation {
+  id             String                  @id @default(uuid(7)) @db.Uuid
+  userId         String                  @map("user_id") @db.Uuid
+  notificationId String                  @map("notification_id") @db.Uuid
+  ruleVersionId  String?                 @map("rule_version_id") @db.Uuid
+  resultStatus   EligibilityResultStatus @map("result_status")
+  decidingRule   String                  @map("deciding_rule") @db.VarChar(80)
+  reasons        Json                    @db.JsonB
+  evaluatedAt    DateTime                @default(now()) @map("evaluated_at") @db.Timestamptz(3)
+
+  user          User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notification  Notification           @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  ruleVersion   EligibilityRuleVersion? @relation(fields: [ruleVersionId], references: [id], onDelete: SetNull)
+
+  @@index([userId, notificationId, evaluatedAt])
+  @@index([ruleVersionId])
+  @@map("eligibility_evaluations")
 }

@@ -5,6 +5,7 @@ export interface VerifiedToken {
   userId: string;
   emailVerified: boolean;
   isAnonymous: boolean;
+  isAdmin?: boolean;
 }
 
 export interface TokenVerifier {
@@ -45,10 +46,17 @@ export function createSupabaseTokenVerifier(
         throw new Error("Invalid token subject");
       }
 
+      const appMetadata =
+        typeof payload.app_metadata === "object" &&
+        payload.app_metadata !== null
+          ? (payload.app_metadata as Record<string, unknown>)
+          : undefined;
+
       return {
         userId: subject.data,
         emailVerified: payload.email_verified === true,
         isAnonymous: payload.is_anonymous === true,
+        ...(appMetadata?.role === "admin" ? { isAdmin: true } : {}),
       };
     },
   };
