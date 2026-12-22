@@ -1,0 +1,55 @@
+{
+  "sourceUrl": "https://rbsenic.in/",
+  "captureDate": "2026-12-12",
+  "expectedDates": [
+    {
+      "label": "Application start",
+      "dateType": "application_start",
+      "dateValue": "2027-01-01",
+      "status": "announced",
+      "quote": "Application Start: 01 January 2027",
+      "quotePage": 1,
+      "quoteLine": 4
+    },
+    {
+      "label": "Application end (original)",
+      "dateType": "application_end",
+      "dateValue": "2027-01-31",
+      "status": "expected",
+      "quote": "Application End: 31 January 2027",
+      "quotePage": 1,
+      "quoteLine": 8
+    },
+    {
+      "label": "Application end (revised)",
+      "dateType": "application_end",
+      "dateValue": "2027-02-28",
+      "status": "revised",
+      "quote": "Last date extended up to 28.02.2027",
+      "quotePage": 1,
+      "quoteLine": 14
+    },
+    {
+      "label": "Examination date",
+      "dateType": "exam_date",
+      "dateValue": "2027-03-25",
+      "status": "expected",
+      "quote": "Examination Date: 25 March 2027",
+      "quotePage": 1,
+      "quoteLine": 11
+    },
+    {
+      "label": "Result declaration",
+      "dateType": "result_date",
+      "dateValue": "2027-05-15",
+      "status": "expected",
+      "quote": "Result Declaration: 15 May 2027",
+      "quotePage": 1,
+      "quoteLine": 14
+    }
+  ],
+  "mustNotExtract": [
+    "5000+", "Sanskrit", "UrdU", "Punjabi", "corrigendum"
+  ],
+  "notes": "Corrigendum published on 15.01.2027 extending the application deadline to 28.02.2027. All dates subject to change."
+}

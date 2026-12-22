@@ -284,6 +284,7 @@ const adminId = randomUUID();
 const userId = randomUUID();
 const adminToken = "admin-token";
 const userToken = "user-token";
+const unconfirmedAdminToken = "unconfirmed-admin-token";
 
 const tokens: Record<string, VerifiedToken> = {
   [adminToken]: {
@@ -297,6 +298,12 @@ const tokens: Record<string, VerifiedToken> = {
     emailVerified: true,
     isAnonymous: false,
     isAdmin: false,
+  },
+  [unconfirmedAdminToken]: {
+    userId: adminId,
+    emailVerified: false,
+    isAnonymous: false,
+    isAdmin: true,
   },
 };
 
@@ -314,21 +321,65 @@ function setupApp() {
 }
 
 describe("Phase 2 recruitment data, revisions, documents, and audit log", () => {
-  it("blocks non-admins from all admin endpoints", async () => {
+  it("returns 401 for unauthenticated and 403 for non-admin/unconfirmed on every admin endpoint", async () => {
     const { app } = setupApp();
+    const id = randomUUID();
+    const dateId = randomUUID();
 
-    const [orgRes, auditRes] = await Promise.all([
-      request(app)
-        .post("/api/v1/admin/organisations")
-        .set("Authorization", `Bearer ${userToken}`)
-        .send({ name: "ISRO" }),
-      request(app)
-        .get("/api/v1/admin/audit-logs")
-        .set("Authorization", `Bearer ${userToken}`),
-    ]);
+    const adminRequests = [
+      () => request(app).post("/api/v1/admin/organisations").send({ name: "ISRO" }),
+      () =>
+        request(app)
+          .post("/api/v1/admin/exams")
+          .send({ organisationId: id, name: "SC", slug: "sc" }),
+      () =>
+        request(app)
+          .post("/api/v1/admin/notifications")
+          .send({ examId: id, title: "Notif" }),
+      () =>
+        request(app)
+          .post(`/api/v1/admin/notifications/${id}/revisions`)
+          .send({ title: "Rev 2" }),
+      () => request(app).post(`/api/v1/admin/notifications/${id}/verify`),
+      () =>
+        request(app)
+          .post(`/api/v1/admin/notifications/${id}/documents`)
+          .send({
+            title: "Doc",
+            sourceUrl: "https://example.com/doc.pdf",
+            documentType: "pdf",
+          }),
+      () =>
+        request(app)
+          .post(`/api/v1/admin/notifications/${id}/dates`)
+          .send({ label: "Exam", dateType: "exam_date", status: "expected" }),
+      () =>
+        request(app).post(
+          `/api/v1/admin/notifications/${id}/dates/${dateId}/verify`,
+        ),
+      () => request(app).get("/api/v1/admin/audit-logs"),
+    ];
 
-    expect(orgRes.status).toBe(403);
-    expect(auditRes.status).toBe(403);
+    const unauthResults = await Promise.all(adminRequests.map((fn) => fn()));
+    for (const res of unauthResults) {
+      expect(res.status).toBe(401);
+    }
+
+    const nonAdminResults = await Promise.all(
+      adminRequests.map((fn) => fn().set("Authorization", `Bearer ${userToken}`)),
+    );
+    for (const res of nonAdminResults) {
+      expect(res.status).toBe(403);
+    }
+
+    const unconfirmedResults = await Promise.all(
+      adminRequests.map((fn) =>
+        fn().set("Authorization", `Bearer ${unconfirmedAdminToken}`),
+      ),
+    );
+    for (const res of unconfirmedResults) {
+      expect(res.status).toBe(403);
+    }
   });
 
   it("supports verified recruitment data, estimates, revisions, source docs, and audit logs", async () => {

@@ -95,6 +95,35 @@ Rule payloads (`age_relaxations`, `education`) can be null or partial; the
 deterministic evaluator returns `cannot_determine` for missing criteria rather
 than guessing.
 
+## Phase 4 status
+
+Phase 4 reminder models are added by
+`20261221180000_phase4_reminders_and_calendar`. Calendar dates are stored as
+`DATE` values in IST (`Asia/Kolkata`); reminder delivery records store only
+provider status/metadata, never sensitive profile fields. RLS is enabled with
+no policies and all privileges are revoked from `anon`, `authenticated`, and
+`PUBLIC`, matching Phases 1–3.
+
+| Table | Purpose | Key columns and rules |
+| ----- | ------- | --------------------- |
+| `reminder_subscriptions` | Per-user, per-exam opt-in and recipient email | Unique `(user_id, exam_id)`; `user_id` and `exam_id` FKs cascade; `recipient_email` non-blank CHECK; `enabled` defaults to `true`; indexed `(exam_id, enabled)` |
+| `reminders` | One scheduled reminder per user, notification, deadline date, and interval | Unique `(user_id, notification_id, deadline_date, interval_days)`; `subscription_id`, `user_id`, `exam_id`, `notification_id` FKs cascade; `date_status` (`expected`, `announced`, `confirmed`, `revised`) snapshots the deadline label; `interval_days` CHECK in `(1, 3, 7)`; CHECK `scheduled_for < deadline_date`; status consistency CHECKs for `sent_at`, `cancelled_at`, and `failure_reason`; indexed `(status, scheduled_for)` |
+| `reminder_deliveries` | Delivery attempt audit per reminder and channel | Unique `(reminder_id, channel)`; `reminder_id` FK cascade; `channel` (`email`) and `status` (`sent`, `failed`); nullable `provider_message_id`, `error_message` (required when failed by CHECK), `attempted_at`; indexed `attempted_at` |
+
+New enums: `ReminderStatus` -> `reminder_status` (`pending`, `sending`,
+`sent`, `failed`, `cancelled`), `ReminderDeliveryChannel` ->
+`reminder_delivery_channel` (`email`), and `ReminderDeliveryStatus` ->
+`reminder_delivery_status` (`sent`, `failed`).
+
+Schedules are derived from the notification's current revision
+`application_end` date for each subscribed exam: 7, 3, and 1 day before the
+deadline (date-only IST arithmetic), only for future schedule dates. Revision
+or deadline changes cancel stale pending reminders and create/revive reminders
+for the new date; sent and failed reminders are never resent. Disabling a
+subscription cancels its pending reminders, while re-enabling schedules only
+future reminders. A failed delivery is retained for audit and is not
+automatically retried.
+
 ## Modelling rules
 
 From [`CLAUDE.md`](../CLAUDE.md):
@@ -125,7 +154,7 @@ From [`CLAUDE.md`](../CLAUDE.md):
 | ----- | --------------------- | -------------------------------------------------------------------------- |
 | 2     | Recruitment data      | Implemented: `Organisation`, `Exam`, `Notification`, `NotificationRevision`, `RecruitmentDate`, `SourceDocument`, `AuditLog` |
 | 3     | Eligibility           | Implemented: `EligibilityRuleVersion`, `EligibilityEvaluation`             |
-| 4     | Reminders             | Reminder schedules and delivery records                                    |
+| 4     | Reminders             | Implemented: `ReminderSubscription`, `Reminder`, `ReminderDelivery`         |
 | 5     | Study planner         | Plans, daily tasks, topic progress                                         |
 | 6     | Extraction            | Extraction runs, evidence, review queue entries                            |
 

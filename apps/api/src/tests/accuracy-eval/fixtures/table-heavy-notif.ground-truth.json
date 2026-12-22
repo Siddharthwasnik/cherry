@@ -1,0 +1,47 @@
+{
+  "sourceUrl": "https://www.dte.gov.in/recruitment",
+  "captureDate": "2026-12-10",
+  "expectedDates": [
+    {
+      "label": "Application start",
+      "dateType": "application_start",
+      "dateValue": "2027-01-01",
+      "status": "expected",
+      "quote": "Application Start: 01.01.2027",
+      "quotePage": 1,
+      "quoteLine": 13
+    },
+    {
+      "label": "Application end",
+      "dateType": "application_end",
+      "dateValue": "2026-12-31",
+      "status": "expected",
+      "quote": "Application End: 31.12.2026",
+      "quotePage": 1,
+      "quoteLine": 13
+    },
+    {
+      "label": "Examination date",
+      "dateType": "exam_date",
+      "dateValue": "2027-03-15",
+      "status": "expected",
+      "quote": "Examination Date: 15.03.2027",
+      "quotePage": 1,
+      "quoteLine": 15
+    },
+    {
+      "label": "Result declaration",
+      "dateType": "result_date",
+      "dateValue": "2027-04-30",
+      "status": "expected",
+      "quote": "Result Declaration: 30.04.2027",
+      "quotePage": 1,
+      "quoteLine": 16
+    }
+  ],
+  "mustNotExtract": [
+    "15", "8", "5", "20", "3", "Professor", "Vacancy Table",
+    "Application Start: 01.01.2027", "Application End: 31.12.2026"
+  ],
+  "notes": "Vacancy table shows 15 Assistant Professor, 8 Associate Professor, 5 Reader, 20 Lecturer, 3 Tutor, 3 Professor posts. All dates subject to change."
+}

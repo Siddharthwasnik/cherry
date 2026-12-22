@@ -1,0 +1,19 @@
+{
+  "sourceUrl": "https://www.education.gov.in/notification",
+  "captureDate": "2026-12-18",
+  "expectedDates": [
+    {
+      "label": "Application end (revised)",
+      "dateType": "application_end",
+      "dateValue": "2027-05-31",
+      "status": "revised",
+      "quote": "Last date extended up to 31.05.2027",
+      "quotePage": 1,
+      "quoteLine": 3
+    }
+  ],
+  "mustNotExtract": [
+    "Earlier last date", "Government Order No. 1001", "31.01.2027"
+  ],
+  "notes": "Last date revised from 31.01.2027 to 31.05.2027. All other dates unchanged."
+}

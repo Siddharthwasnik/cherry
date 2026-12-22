@@ -204,6 +204,7 @@ describe.skipIf(!connectionString)("Phase 2 database schema, constraints, cascad
             title: "Bad Doc",
             sourceUrl: "https://example.com/doc.docx",
             documentType: "docx",
+            extractionModel: "gemini-3.5-flash-lite",
           },
         }),
       ).rejects.toThrow();

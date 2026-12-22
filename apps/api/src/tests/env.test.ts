@@ -32,6 +32,121 @@ describe("parseEnv", () => {
     expect(env.SUPABASE_JWT_AUDIENCE).toBe("authenticated");
     expect(env.supabaseJwtIssuer).toBe(issuer);
     expect(env.corsOrigins).toEqual(["http://localhost:3000"]);
+    expect(env.REMINDER_SCHEDULER_ENABLED).toBe("true");
+    expect(env.REMINDER_SCHEDULER_INTERVAL_MS).toBe(60_000);
+    expect(env.REMINDER_EMAIL_API_KEY).toBeUndefined();
+    expect(env.REMINDER_EMAIL_FROM).toBeUndefined();
+    expect(env.EXTRACTION_SCHEDULER_ENABLED).toBe("false");
+    expect(env.EXTRACTION_SCHEDULER_INTERVAL_MS).toBe(60_000);
+    expect(env.GEMINI_API_KEY).toBeUndefined();
+    expect(env.EXTRACTION_MODEL).toBe("gemini-3.5-flash-lite");
+    expect(env.EXTRACTION_PROMPT_VERSION).toBe("extraction-v1");
+    expect(env.EXTRACTION_DAILY_COST_CAP_CENTS).toBe(500);
+    expect(env.EXTRACTION_MAX_RETRIES).toBe(3);
+    expect(env.EXTRACTION_RETRY_MIN_DELAY_MS).toBe(30_000);
+    expect(env.EXTRACTION_RETRY_MAX_DELAY_MS).toBe(86_400_000);
+    expect(env.EXTRACTION_FETCH_TIMEOUT_MS).toBe(30_000);
+    expect(env.EXTRACTION_CACHE_TTL_DAYS).toBe(7);
+    expect(env.EXTRACTION_RATE_LIMIT_PER_MINUTE).toBe(10);
+    expect(env.EXTRACTION_MAX_PROMPT_CHARS).toBe(32_000);
+  });
+
+  it("parses Gemini extraction configuration and treats a blank API key as unset", () => {
+    const env = parseEnv({
+      ...validEnv,
+      EXTRACTION_SCHEDULER_ENABLED: "true",
+      EXTRACTION_SCHEDULER_INTERVAL_MS: "5000",
+      GEMINI_API_KEY: "  test-gemini-key  ",
+      EXTRACTION_MODEL: "gemini-3.8-flash",
+      EXTRACTION_PROMPT_VERSION: "extraction-v2",
+      EXTRACTION_DAILY_COST_CAP_CENTS: "250",
+      EXTRACTION_MAX_RETRIES: "1",
+      EXTRACTION_RETRY_MIN_DELAY_MS: "1000",
+      EXTRACTION_RETRY_MAX_DELAY_MS: "60000",
+      EXTRACTION_FETCH_TIMEOUT_MS: "10000",
+      EXTRACTION_CACHE_TTL_DAYS: "3",
+      EXTRACTION_RATE_LIMIT_PER_MINUTE: "5",
+      EXTRACTION_MAX_PROMPT_CHARS: "20000",
+    });
+
+    expect(env.EXTRACTION_SCHEDULER_ENABLED).toBe("true");
+    expect(env.EXTRACTION_SCHEDULER_INTERVAL_MS).toBe(5000);
+    expect(env.GEMINI_API_KEY).toBe("  test-gemini-key  ");
+    expect(env.EXTRACTION_MODEL).toBe("gemini-3.8-flash");
+    expect(env.EXTRACTION_PROMPT_VERSION).toBe("extraction-v2");
+    expect(env.EXTRACTION_DAILY_COST_CAP_CENTS).toBe(250);
+    expect(env.EXTRACTION_MAX_RETRIES).toBe(1);
+    expect(env.EXTRACTION_RETRY_MIN_DELAY_MS).toBe(1000);
+    expect(env.EXTRACTION_RETRY_MAX_DELAY_MS).toBe(60_000);
+    expect(env.EXTRACTION_FETCH_TIMEOUT_MS).toBe(10_000);
+    expect(env.EXTRACTION_CACHE_TTL_DAYS).toBe(3);
+    expect(env.EXTRACTION_RATE_LIMIT_PER_MINUTE).toBe(5);
+    expect(env.EXTRACTION_MAX_PROMPT_CHARS).toBe(20_000);
+
+    expect(
+      parseEnv({ ...validEnv, GEMINI_API_KEY: "" }).GEMINI_API_KEY,
+    ).toBeUndefined();
+  });
+
+  it("rejects invalid extraction scheduler settings", () => {
+    expect(() =>
+      parseEnv({ ...validEnv, EXTRACTION_SCHEDULER_INTERVAL_MS: "999" }),
+    ).toThrow(/EXTRACTION_SCHEDULER_INTERVAL_MS/);
+    expect(() =>
+      parseEnv({ ...validEnv, EXTRACTION_SCHEDULER_ENABLED: "yes" }),
+    ).toThrow(/EXTRACTION_SCHEDULER_ENABLED/);
+    expect(() =>
+      parseEnv({ ...validEnv, EXTRACTION_MAX_RETRIES: "4" }),
+    ).toThrow(/EXTRACTION_MAX_RETRIES/);
+    expect(() =>
+      parseEnv({ ...validEnv, EXTRACTION_DAILY_COST_CAP_CENTS: "-1" }),
+    ).toThrow(/EXTRACTION_DAILY_COST_CAP_CENTS/);
+  });
+
+  it("parses reminder email and scheduler configuration", () => {
+    const env = parseEnv({
+      ...validEnv,
+      REMINDER_EMAIL_API_KEY: "re_test_key",
+      REMINDER_EMAIL_FROM: "Cherry <reminders@cherry.example>",
+      REMINDER_SCHEDULER_ENABLED: "false",
+      REMINDER_SCHEDULER_INTERVAL_MS: "30000",
+    });
+    expect(env.REMINDER_EMAIL_API_KEY).toBe("re_test_key");
+    expect(env.REMINDER_EMAIL_FROM).toBe("Cherry <reminders@cherry.example>");
+    expect(env.REMINDER_SCHEDULER_ENABLED).toBe("false");
+    expect(env.REMINDER_SCHEDULER_INTERVAL_MS).toBe(30_000);
+  });
+
+  it("requires reminder email API key and from address together", () => {
+    expect(() =>
+      parseEnv({ ...validEnv, REMINDER_EMAIL_API_KEY: "re_test_key" }),
+    ).toThrow(/REMINDER_EMAIL_API_KEY and REMINDER_EMAIL_FROM/);
+    expect(() =>
+      parseEnv({
+        ...validEnv,
+        REMINDER_EMAIL_FROM: "reminders@cherry.example",
+      }),
+    ).toThrow(/REMINDER_EMAIL_API_KEY and REMINDER_EMAIL_FROM/);
+  });
+
+  it("rejects an invalid reminder scheduler interval or flag", () => {
+    expect(() =>
+      parseEnv({ ...validEnv, REMINDER_SCHEDULER_INTERVAL_MS: "999" }),
+    ).toThrow(/REMINDER_SCHEDULER_INTERVAL_MS/);
+    expect(() =>
+      parseEnv({ ...validEnv, REMINDER_SCHEDULER_ENABLED: "yes" }),
+    ).toThrow(/REMINDER_SCHEDULER_ENABLED/);
+  });
+
+  it("does not echo the reminder email API key in validation errors", () => {
+    const secret = "re_super_secret_key";
+
+    try {
+      parseEnv({ ...validEnv, REMINDER_EMAIL_API_KEY: secret });
+      expect.unreachable("parseEnv should have thrown");
+    } catch (error) {
+      expect(String(error)).not.toContain(secret);
+    }
   });
 
   it("coerces PORT to a number", () => {

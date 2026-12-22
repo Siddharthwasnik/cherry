@@ -108,6 +108,14 @@ export interface TrackerRepository {
     examId: string,
     itemId: string,
   ): Promise<SyllabusItemRecord[] | null>;
+  applySyllabusCompletionBatch(
+    userId: string,
+    examId: string,
+    syllabusItemIds: string[],
+  ): Promise<{
+    updated: SyllabusItemRecord[];
+    allItems: SyllabusItemRecord[];
+  }>;
 }
 
 const examInclude: Prisma.TrackedExamInclude = {
@@ -423,6 +431,53 @@ export function createPrismaTrackerRepository(
     });
   }
 
+  async function applySyllabusCompletionBatch(
+    userId: string,
+    examId: string,
+    syllabusItemIds: string[],
+  ): Promise<{
+    updated: SyllabusItemRecord[];
+    allItems: SyllabusItemRecord[];
+  }> {
+    const now = new Date();
+
+    const result = await prisma.syllabusItem.updateMany({
+      where: {
+        id: {
+          in: syllabusItemIds,
+        },
+        trackedExamId: examId,
+        trackedExam: { userId },
+      },
+      data: {
+        isCompleted: true,
+        completedAt: now,
+      },
+    });
+
+    const [updated, allItems] = await Promise.all([
+      result.count > 0
+        ? prisma.syllabusItem.findMany({
+            where: {
+              id: { in: syllabusItemIds },
+              trackedExamId: examId,
+              trackedExam: { userId },
+            },
+            orderBy: [{ position: "asc" }, { id: "asc" }],
+          })
+        : Promise.resolve([] as SyllabusItemRecord[]),
+      prisma.syllabusItem.findMany({
+        where: { trackedExamId: examId },
+        orderBy: [{ position: "asc" }, { id: "asc" }],
+      }),
+    ]);
+
+    return {
+      updated,
+      allItems,
+    };
+  }
+
   return {
     listExams,
     listAllExamsForExport,
@@ -437,5 +492,6 @@ export function createPrismaTrackerRepository(
     addSyllabusItem,
     updateSyllabusItem,
     deleteSyllabusItem,
+    applySyllabusCompletionBatch,
   };
 }

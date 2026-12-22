@@ -1,0 +1,19 @@
+{
+  "sourceUrl": "https://www.example-university.edu/result",
+  "captureDate": "2026-12-20",
+  "expectedDates": [
+    {
+      "label": "Result declaration",
+      "dateType": "result_date",
+      "dateValue": "2027-06-20",
+      "status": "confirmed",
+      "quote": "Result declared on 20 June 2027",
+      "quotePage": 1,
+      "quoteLine": 5
+    }
+  ],
+  "mustNotExtract": [
+    "State Level Eligibility Test", "2026", "official website"
+  ],
+  "notes": "Only result date declared. No application or examination dates."
+}

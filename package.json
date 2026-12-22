@@ -23,7 +23,8 @@
     "db:seed": "npm run db:seed --workspace @cherry/api",
     "db:studio": "npm run db:studio --workspace @cherry/api",
     "start:api": "npm run start --workspace @cherry/api",
-    "start:web": "npm run start --workspace @cherry/web"
+    "start:web": "npm run start --workspace @cherry/web",
+    "accuracy:eval": "vitest run apps/api/src/tests/accuracy-eval/accuracy.eval.test.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

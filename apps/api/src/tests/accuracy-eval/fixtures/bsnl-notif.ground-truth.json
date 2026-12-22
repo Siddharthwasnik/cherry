@@ -1,0 +1,46 @@
+{
+  "sourceUrl": "https://www.bsnl.co.in/recruitment",
+  "captureDate": "2026-12-18",
+  "expectedDates": [
+    {
+      "label": "Application start",
+      "dateType": "application_start",
+      "dateValue": "2027-01-02",
+      "status": "announced",
+      "quote": "Application Start: 02 January 2027",
+      "quotePage": 1,
+      "quoteLine": 4
+    },
+    {
+      "label": "Application end",
+      "dateType": "application_end",
+      "dateValue": "2027-03-02",
+      "status": "announced",
+      "quote": "Application End: 02 March 2027",
+      "quotePage": 1,
+      "quoteLine": 8
+    },
+    {
+      "label": "Written examination",
+      "dateType": "exam_date",
+      "dateValue": "2027-04-15",
+      "status": "expected",
+      "quote": "Written Examination: 15 April 2027",
+      "quotePage": 1,
+      "quoteLine": 13
+    },
+    {
+      "label": "Result declaration",
+      "dateType": "result_date",
+      "dateValue": "2027-05-31",
+      "status": "expected",
+      "quote": "Result Declaration: 31 May 2027",
+      "quotePage": 1,
+      "quoteLine": 16
+    }
+  ],
+  "mustNotExtract": [
+    "500+", "first class", "experience certificates"
+  ],
+  "notes": "Vacancies are in addition to previously notified posts. All dates subject to change."
+}

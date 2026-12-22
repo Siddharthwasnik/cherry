@@ -3,13 +3,15 @@
 Cherry helps Indian government-job aspirants track recruitment notifications,
 check eligibility against versioned rules, and plan syllabus preparation.
 
-> **Status: Phase 3 – Eligibility checker (implemented).** Phase 0, Phase 1
+> **Status: Phase 4 — Reminders and calendar (implemented).** Phase 0, Phase 1
 > (accounts, DPDP profile/consent, personal tracker and syllabus), Phase 2
 > (verified recruitment data, revisions, source documents, audit log and admin
-> UI) and Phase 3 (versioned eligibility rules, cutoff-date age calculation,
+> UI), Phase 3 (versioned eligibility rules, cutoff-date age calculation,
 > stacked relaxations, rule-by-rule explanations, API and web eligibility card)
-> are implemented with passing lint, typecheck, tests and build. See
-> [`ROADMAP.md`](ROADMAP.md).
+> and Phase 4 (7/3/1-day IST apply-by reminders, email delivery, idempotent
+> scheduled job, revision reconciliation, per-exam opt-out, `.ics` calendar
+> export and reminder UI) are implemented with passing lint, typecheck, tests
+> and build. See [`ROADMAP.md`](ROADMAP.md).
 
 ## Repository layout
 
@@ -85,6 +87,10 @@ them.
 | `SUPABASE_JWKS_URL` | Yes | —                    | Supabase JWKS endpoint for access-token verification                    |
 | `SUPABASE_URL` or `SUPABASE_JWT_ISSUER` | Yes | —       | JWT issuer; derived from `SUPABASE_URL` (`<url>/auth/v1`) when set       |
 | `SUPABASE_JWT_AUDIENCE` | No | `authenticated`           | Expected JWT audience                                                   |
+| `REMINDER_EMAIL_API_KEY` | No | —                       | Resend API key for deadline reminder emails; set with `REMINDER_EMAIL_FROM` to enable sending |
+| `REMINDER_EMAIL_FROM` | No | —                        | Verified sender address for reminder emails (for example `Cherry <reminders@your-domain>`); set with `REMINDER_EMAIL_API_KEY` |
+| `REMINDER_SCHEDULER_ENABLED` | No | `true`                  | Runs the in-process reminder scheduler when both email variables are set |
+| `REMINDER_SCHEDULER_INTERVAL_MS` | No | `60000`                  | Scheduler polling interval in milliseconds (minimum 1000)                |
 
 ### Web (`apps/web/.env.local`)
 
@@ -135,7 +141,10 @@ Both bodies are validated with the shared `HealthResponseSchema`. See
   Prisma CLI commands use `DIRECT_URL` (falling back to `DATABASE_URL`).
 - Phase 1 defines the accounts, profile, consent and personal tracker models;
   Phase 2 adds organisations, exams, notifications, revision history, source
-  documents, recruitment dates and audit logs in separate tables. See
+  documents, recruitment dates and audit logs in separate tables. Phase 3 adds
+  versioned eligibility rules and user-owned evaluation snapshots. Phase 4 adds
+  reminder subscriptions, reminder schedules and delivery records; delivery
+  records store only status/provider metadata, never profile data. See
   [`docs/models.md`](docs/models.md).
 - The generated client is written to `apps/api/src/generated/prisma` and is
   gitignored. `npm install` regenerates it.

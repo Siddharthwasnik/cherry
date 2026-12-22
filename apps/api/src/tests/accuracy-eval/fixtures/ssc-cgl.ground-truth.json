@@ -1,0 +1,48 @@
+﻿{
+  "sourceUrl": "https://www.ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_CGL_2026.pdf",
+  "captureDate": "2026-12-15",
+  "expectedDates": [
+    {
+      "label": "Application start",
+      "dateType": "application_start",
+      "dateValue": "2026-05-01",
+      "status": "expected",
+      "quote": "Application Start: 01 May 2026",
+      "quotePage": 1,
+      "quoteLine": 4
+    },
+    {
+      "label": "Application end (original)",
+      "dateType": "application_end",
+      "dateValue": "2026-06-22",
+      "status": "expected",
+      "quote": "Application End: 22 June 2026",
+      "quotePage": 1,
+      "quoteLine": 8
+    },
+    {
+      "label": "Application end (revised)",
+      "dateType": "application_end",
+      "dateValue": "2026-12-22",
+      "status": "revised",
+      "quote": "Last date for submission of online applications is 22.12.2026 (2300 hrs)",
+      "quotePage": 1,
+      "quoteLine": 12
+    },
+    {
+      "label": "Tier-I exam (tentative)",
+      "dateType": "exam_date",
+      "dateValue": "2026-08-01",
+      "status": "expected",
+      "quote": "Tier-I Examination: August 2026 (Tentative)",
+      "quotePage": 1,
+      "quoteLine": 15
+    }
+  ],
+  "mustNotExtract": [
+    "7,500+",
+    "Preventive",
+    "regularly check"
+  ],
+  "notes": "Application deadline was revised from 22.06.2026 to 22.12.2026. Tier-I exam date is tentative."
+}

@@ -1,0 +1,46 @@
+{
+  "sourceUrl": "https://www.nit.ac.in/recruitment",
+  "captureDate": "2026-12-22",
+  "expectedDates": [
+    {
+      "label": "Application start",
+      "dateType": "application_start",
+      "dateValue": "2027-02-01",
+      "status": "confirmed",
+      "quote": "Application Start: 01 February 2027 (confirmed)",
+      "quotePage": 1,
+      "quoteLine": 4
+    },
+    {
+      "label": "Application end",
+      "dateType": "application_end",
+      "dateValue": "2027-02-28",
+      "status": "confirmed",
+      "quote": "Application End: 28 February 2027 (confirmed)",
+      "quotePage": 1,
+      "quoteLine": 6
+    },
+    {
+      "label": "Interview date",
+      "dateType": "exam_date",
+      "dateValue": "2027-03-15",
+      "status": "confirmed",
+      "quote": "Interview Date: 15 March 2027 (confirmed)",
+      "quotePage": 1,
+      "quoteLine": 9
+    },
+    {
+      "label": "Result declaration",
+      "dateType": "result_date",
+      "dateValue": "2027-04-30",
+      "status": "confirmed",
+      "quote": "Result Declaration: 30 April 2027 (confirmed)",
+      "quotePage": 1,
+      "quoteLine": 11
+    }
+  ],
+  "mustNotExtract": [
+    "National Institute", "Professor of Practice", "No further changes"
+  ],
+  "notes": "All dates are confirmed and final. No further changes expected."
+}

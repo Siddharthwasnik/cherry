@@ -1,0 +1,46 @@
+{
+  "sourceUrl": "https://mpseb.nic.in/",
+  "captureDate": "2026-12-08",
+  "expectedDates": [
+    {
+      "label": "Application start",
+      "dateType": "application_start",
+      "dateValue": "2027-01-10",
+      "status": "announced",
+      "quote": "Application Start: 10 January 2027",
+      "quotePage": 1,
+      "quoteLine": 4
+    },
+    {
+      "label": "Application end",
+      "dateType": "application_end",
+      "dateValue": "2027-02-10",
+      "status": "announced",
+      "quote": "Application End: 10 February 2027",
+      "quotePage": 1,
+      "quoteLine": 7
+    },
+    {
+      "label": "Written examination",
+      "dateType": "exam_date",
+      "dateValue": "2027-03-05",
+      "status": "expected",
+      "quote": "Written Examination: 05 March 2027",
+      "quotePage": 1,
+      "quoteLine": 10
+    },
+    {
+      "label": "Result declaration",
+      "dateType": "result_date",
+      "dateValue": "2027-04-30",
+      "status": "expected",
+      "quote": "Result Declaration: 30 April 2027",
+      "quotePage": 1,
+      "quoteLine": 13
+    }
+  ],
+  "mustNotExtract": [
+    "1000+", "first class", "MP government norms", "category certificates"
+  ],
+  "notes": "Vacancies: Electrical 500, Mechanical 300, Civil 200. All dates subject to change."
+}

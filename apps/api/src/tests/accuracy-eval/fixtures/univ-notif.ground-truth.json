@@ -1,0 +1,55 @@
+{
+  "sourceUrl": "https://www.university.ac.in/recruitment",
+  "captureDate": "2026-12-20",
+  "expectedDates": [
+    {
+      "label": "Application start",
+      "dateType": "application_start",
+      "dateValue": "2027-02-01",
+      "status": "announced",
+      "quote": "Application Start: 01 February 2027",
+      "quotePage": 1,
+      "quoteLine": 4
+    },
+    {
+      "label": "Application end",
+      "dateType": "application_end",
+      "dateValue": "2027-02-28",
+      "status": "announced",
+      "quote": "Application End: 28 February 2027",
+      "quotePage": 1,
+      "quoteLine": 6
+    },
+    {
+      "label": "Fee payment last date",
+      "dateType": "custom",
+      "dateValue": "2027-03-01",
+      "status": "expected",
+      "quote": "Last Date for Fee Payment: 01.03.2027",
+      "quotePage": 1,
+      "quoteLine": 9
+    },
+    {
+      "label": "Interview date",
+      "dateType": "exam_date",
+      "dateValue": "2027-03-20",
+      "status": "expected",
+      "quote": "Interview Date: 20 March 2027",
+      "quotePage": 1,
+      "quoteLine": 12
+    },
+    {
+      "label": "Result declaration",
+      "dateType": "result_date",
+      "dateValue": "2027-04-30",
+      "status": "expected",
+      "quote": "Result Declaration: 30 April 2027",
+      "quotePage": 1,
+      "quoteLine": 14
+    }
+  ],
+  "mustNotExtract": [
+    "Ph.D.", "first class", "5000+", "teaching experience", "maximum age relaxation"
+  ],
+  "notes": "Age relaxation: 5 years for SC/ST, 3 years for OBC, 10 years for women candidates. All dates subject to change."
+}

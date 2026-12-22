@@ -1,0 +1,21 @@
+﻿{
+  "sourceUrl": "https://www.some-department.gov.in/notification/extension.html",
+  "captureDate": "2026-12-18",
+  "expectedDates": [
+    {
+      "label": "Application end (extended)",
+      "dateType": "application_end",
+      "dateValue": "2027-01-31",
+      "status": "revised",
+      "quote": "The last date for submission of online applications is extended up to 31.01.2027.",
+      "quotePage": 1,
+      "quoteLine": 4
+    }
+  ],
+  "mustNotExtract": [
+    "Office Memorandum",
+    "Government of India",
+    "Department of Some Matter"
+  ],
+  "notes": "Only one date present in this notification."
+}

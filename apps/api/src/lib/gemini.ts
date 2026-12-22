@@ -73,7 +73,6 @@ export const GEMINI_RESPONSE_JSON_SCHEMA = {
   properties: {
     dates: {
       type: "array",
-      maxItems: 40,
       items: {
         type: "object",
         properties: {

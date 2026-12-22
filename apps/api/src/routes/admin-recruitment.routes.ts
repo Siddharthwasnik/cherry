@@ -24,7 +24,9 @@ import {
 } from "../http/validation.js";
 import type { EligibilityRepository } from "../repositories/eligibility.repository.js";
 import type { RecruitmentRepository } from "../repositories/recruitment.repository.js";
+import type { ReminderRepository } from "../repositories/reminder.repository.js";
 import { createRuleVersion } from "../services/eligibility.service.js";
+import { reconcileNotificationReminders } from "../services/reminder.service.js";
 import {
   addRecruitmentDate,
   addSourceDocument,
@@ -41,6 +43,7 @@ export function adminRecruitmentRouter(
   auth: TokenVerifier,
   repo: RecruitmentRepository,
   eligibility?: EligibilityRepository,
+  reminders?: ReminderRepository,
 ): Router {
   const router = Router();
 
@@ -92,6 +95,9 @@ export function adminRecruitmentRouter(
       notificationId,
       body,
     );
+    if (reminders) {
+      await reconcileNotificationReminders(reminders, notificationId);
+    }
     res.status(201).json(result);
   });
 
@@ -140,6 +146,9 @@ export function adminRecruitmentRouter(
       notificationId,
       body,
     );
+    if (reminders) {
+      await reconcileNotificationReminders(reminders, notificationId);
+    }
     res.status(201).json(result);
   });
 
@@ -158,6 +167,9 @@ export function adminRecruitmentRouter(
         notificationId,
         dateId,
       );
+      if (reminders) {
+        await reconcileNotificationReminders(reminders, notificationId);
+      }
       res.status(200).json(result);
     },
   );

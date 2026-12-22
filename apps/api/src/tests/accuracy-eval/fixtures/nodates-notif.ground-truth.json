@@ -1,0 +1,9 @@
+{
+  "sourceUrl": "https://www.some-department.gov.in/general-notice",
+  "captureDate": "2026-12-18",
+  "expectedDates": [],
+  "mustNotExtract": [
+    "various posts", "government norms", "application fee"
+  ],
+  "notes": "No dates stated in this notification. All dates will be announced later."
+}

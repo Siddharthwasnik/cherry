@@ -1,0 +1,55 @@
+{
+  "sourceUrl": "https://www.centraluniversity.edu/recruitment",
+  "captureDate": "2026-12-24",
+  "expectedDates": [
+    {
+      "label": "Application start",
+      "dateType": "application_start",
+      "dateValue": "2027-01-01",
+      "status": "announced",
+      "quote": "Application Start: 01 January 2027",
+      "quotePage": 1,
+      "quoteLine": 4
+    },
+    {
+      "label": "Application end",
+      "dateType": "application_end",
+      "dateValue": "2027-01-31",
+      "status": "announced",
+      "quote": "Application End: 31 January 2027",
+      "quotePage": 1,
+      "quoteLine": 6
+    },
+    {
+      "label": "Entrance examination",
+      "dateType": "exam_date",
+      "dateValue": "2027-03-15",
+      "status": "expected",
+      "quote": "Entrance Examination: 15 March 2027",
+      "quotePage": 1,
+      "quoteLine": 10
+    },
+    {
+      "label": "Interview date",
+      "dateType": "exam_date",
+      "dateValue": "2027-04-01",
+      "status": "expected",
+      "quote": "Interview Date: 01 April 2027",
+      "quotePage": 1,
+      "quoteLine": 12
+    },
+    {
+      "label": "Result declaration (revised)",
+      "dateType": "result_date",
+      "dateValue": "2027-04-30",
+      "status": "revised",
+      "quote": "Result Declaration: 30.04.2027 (revised)",
+      "quotePage": 1,
+      "quoteLine": 14
+    }
+  ],
+  "mustNotExtract": [
+    "200+", "teaching", "non-teaching", "research positions", "revised from 15 April"
+  ],
+  "notes": "Revised result date from 15 April to 30 April 2027. All dates subject to change."
+}

@@ -1,0 +1,55 @@
+{
+  "sourceUrl": "https://www.infosys.com/careers",
+  "captureDate": "2026-12-21",
+  "expectedDates": [
+    {
+      "label": "Registration start",
+      "dateType": "custom",
+      "dateValue": "2026-12-22",
+      "status": "announced",
+      "quote": "Registration Start: 22 December 2026",
+      "quotePage": 1,
+      "quoteLine": 4
+    },
+    {
+      "label": "Registration end",
+      "dateType": "custom",
+      "dateValue": "2027-01-15",
+      "status": "announced",
+      "quote": "Registration End: 15 January 2027",
+      "quotePage": 1,
+      "quoteLine": 6
+    },
+    {
+      "label": "Test date",
+      "dateType": "custom",
+      "dateValue": "2027-01-28",
+      "status": "expected",
+      "quote": "Test Date: 28 January 2027",
+      "quotePage": 1,
+      "quoteLine": 9
+    },
+    {
+      "label": "Interview date",
+      "dateType": "custom",
+      "dateValue": "2027-02-15",
+      "status": "expected",
+      "quote": "Interview Date: 15 February 2027",
+      "quotePage": 1,
+      "quoteLine": 11
+    },
+    {
+      "label": "Joining date",
+      "dateType": "custom",
+      "dateValue": "2027-03-01",
+      "status": "expected",
+      "quote": "Joining Date: 01 March 2027",
+      "quotePage": 1,
+      "quoteLine": 12
+    }
+  ],
+  "mustNotExtract": [
+    "60%", "GATE", "aptitude test", "61%", "reserved categories"
+  ],
+  "notes": "Selection based on online test performance and interview. No age relaxation. All dates subject to change."
+}

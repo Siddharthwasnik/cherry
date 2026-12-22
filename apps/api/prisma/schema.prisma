@@ -80,6 +80,29 @@ enum EligibilityResultStatus {
   @@map("eligibility_result_status")
 }
 
+enum ReminderStatus {
+  pending
+  sending
+  sent
+  failed
+  cancelled
+
+  @@map("reminder_status")
+}
+
+enum ReminderDeliveryChannel {
+  email
+
+  @@map("reminder_delivery_channel")
+}
+
+enum ReminderDeliveryStatus {
+  sent
+  failed
+
+  @@map("reminder_delivery_status")
+}
+
 model User {
   id        String   @id @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -94,6 +117,10 @@ model User {
   auditLogs            AuditLog[]             @relation("AuditActor")
   eligibilityRules     EligibilityRuleVersion[] @relation("EligibilityRuleCreatedBy")
   eligibilityEvaluations EligibilityEvaluation[]
+  reminderSubscriptions ReminderSubscription[]
+  reminders            Reminder[]
+  approvedExtractions  SourceDocument[]       @relation("ExtractionApprovedBy")
+  extractionLogs       ExtractionLog[]        @relation("ExtractionLogActor")
 
   @@map("users")
 }
@@ -220,6 +247,8 @@ model Exam {
 
   organisation  Organisation   @relation(fields: [organisationId], references: [id], onDelete: Cascade)
   notifications Notification[]
+  reminderSubscriptions ReminderSubscription[]
+  reminders     Reminder[]
 
   @@unique([organisationId, name])
   @@index([organisationId])
@@ -241,6 +270,7 @@ model Notification {
   dates           RecruitmentDate[]
   eligibilityRuleVersions EligibilityRuleVersion[]
   eligibilityEvaluations  EligibilityEvaluation[]
+  reminders               Reminder[]
 
   @@unique([examId, title])
   @@index([examId])
@@ -285,13 +315,31 @@ model SourceDocument {
   documentType   String   @map("document_type") @db.VarChar(40)
   fetchedAt      DateTime @default(now()) @map("fetched_at") @db.Timestamptz(3)
   checksumSha256 String?  @map("checksum_sha256") @db.VarChar(64)
-  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  creationAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  extractionStatus      String          @default("pending") @map("extraction_status") @db.VarChar(20)
+  extractionHash        String?         @map("extraction_hash") @db.VarChar(64)
+  extractionEtag        String?         @map("extraction_etag") @db.VarChar(128)
+  extractionModel       String          @default("gemini-3.5-flash-lite") @map("extraction_model") @db.VarChar(100)
+  extractionVersion     String          @default("extraction-v1") @map("extraction_version") @db.VarChar(20)
+  extractionCostCents   Int           @default(0) @map("extraction_cost_cents")
+  extractionRetries     Int           @default(0) @map("extraction_retries")
+  extractionLastAttempt DateTime?       @map("extraction_last_attempt") @db.Timestamptz(3)
+  extractionApprovedBy  String?         @map("extraction_approved_by") @db.Uuid
+  extractionApprovedAt  DateTime?       @map("extraction_approved_at") @db.Timestamptz(3)
+  extractionEvidenceSnippet String?      @map("extraction_evidence_snippet") @db.VarChar(500)
+  extractionEvidencePage Int?          @map("extraction_evidence_page")
+  extractionResult      Json?           @map("extraction_result") @db.JsonB
 
   notification      Notification           @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  extractionApprovedByUser User?           @relation("ExtractionApprovedBy", fields: [extractionApprovedBy], references: [id], onDelete: SetNull)
+  extractionLogs    ExtractionLog[]
   dates             RecruitmentDate[]
   revisionEvidences NotificationRevision[] @relation("RevisionEvidenceDoc")
 
   @@index([notificationId])
+  @@index([extractionStatus])
+  @@index([extractionHash])
   @@map("source_documents")
 }
 
@@ -379,4 +427,93 @@ model EligibilityEvaluation {
   @@index([userId, notificationId, evaluatedAt])
   @@index([ruleVersionId])
   @@map("eligibility_evaluations")
+}
+
+model ReminderSubscription {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  examId         String   @map("exam_id") @db.Uuid
+  recipientEmail String   @map("recipient_email") @db.VarChar(320)
+  enabled        Boolean  @default(true)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exam      Exam       @relation(fields: [examId], references: [id], onDelete: Cascade)
+  reminders Reminder[]
+
+  @@unique([userId, examId], map: "reminder_subscriptions_user_exam_key")
+  @@index([examId, enabled])
+  @@map("reminder_subscriptions")
+}
+
+model Reminder {
+  id             String         @id @default(uuid(7)) @db.Uuid
+  subscriptionId String         @map("subscription_id") @db.Uuid
+  userId         String         @map("user_id") @db.Uuid
+  examId         String         @map("exam_id") @db.Uuid
+  notificationId String         @map("notification_id") @db.Uuid
+  deadlineDate   DateTime       @map("deadline_date") @db.Date
+  dateStatus     DateStatus     @map("date_status")
+  intervalDays   Int            @map("interval_days") @db.SmallInt
+  scheduledFor   DateTime       @map("scheduled_for") @db.Date
+  status         ReminderStatus @default(pending)
+  sentAt         DateTime?      @map("sent_at") @db.Timestamptz(3)
+  cancelledAt    DateTime?      @map("cancelled_at") @db.Timestamptz(3)
+  failureReason  String?        @map("failure_reason") @db.VarChar(500)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  subscription   ReminderSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  user           User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exam           Exam                 @relation(fields: [examId], references: [id], onDelete: Cascade)
+  notification   Notification         @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  deliveries     ReminderDelivery[]
+
+  @@unique([userId, notificationId, deadlineDate, intervalDays], map: "reminders_user_notification_deadline_interval_key")
+  @@index([subscriptionId])
+  @@index([notificationId])
+  @@index([status, scheduledFor])
+  @@map("reminders")
+}
+
+model ExtractionLog {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  documentId      String   @map("document_id") @db.Uuid
+  status          String   @db.VarChar(20)
+  previousStatus  String?  @map("previous_status") @db.VarChar(20)
+  changeById      String?  @map("change_by") @db.Uuid
+  changeAt        DateTime @default(now()) @map("change_at") @db.Timestamptz(3)
+  costCents       Int      @default(0) @map("cost_cents")
+  model           String?  @db.VarChar(100)
+  promptVersion   String?  @map("prompt_version") @db.VarChar(20)
+  quoteSnippet    String?  @map("quote_snippet") @db.Text
+  evidencePage    Int?     @map("evidence_page")
+  evidenceSnippet String?  @map("evidence_snippet") @db.Text
+  notes           String?  @db.Text
+
+  document SourceDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  changeBy User?         @relation("ExtractionLogActor", fields: [changeById], references: [id], onDelete: SetNull)
+
+  @@index([documentId])
+  @@index([status])
+  @@index([changeAt])
+  @@index([changeById])
+  @@map("extraction_logs")
+}
+
+model ReminderDelivery {
+  id                String                  @id @default(uuid(7)) @db.Uuid
+  reminderId        String                  @map("reminder_id") @db.Uuid
+  channel           ReminderDeliveryChannel @default(email)
+  status            ReminderDeliveryStatus
+  providerMessageId String?                 @map("provider_message_id") @db.VarChar(200)
+  errorMessage      String?                 @map("error_message") @db.VarChar(500)
+  attemptedAt       DateTime                @default(now()) @map("attempted_at") @db.Timestamptz(3)
+
+  reminder Reminder @relation(fields: [reminderId], references: [id], onDelete: Cascade)
+
+  @@unique([reminderId, channel], map: "reminder_deliveries_reminder_channel_key")
+  @@index([attemptedAt])
+  @@map("reminder_deliveries")
 }

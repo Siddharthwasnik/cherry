@@ -164,7 +164,7 @@ export interface RecruitmentRepository {
 const notificationInclude: Prisma.NotificationInclude = {
   exam: { include: { organisation: true } },
   revisions: { orderBy: { revisionNumber: "desc" } },
-  sourceDocuments: { orderBy: { createdAt: "desc" } },
+  sourceDocuments: { orderBy: { creationAt: "desc" } },
   dates: { orderBy: [{ dateValue: "asc" }, { id: "asc" }] },
 };
 
@@ -173,6 +173,30 @@ function parseDateOnly(value: string | null | undefined): Date | null {
     return null;
   }
   return new Date(`${value}T00:00:00.000Z`);
+}
+
+function toSourceDocumentRecord(row: {
+  id: string;
+  notificationId: string;
+  title: string;
+  sourceUrl: string;
+  storagePath: string | null;
+  documentType: string;
+  fetchedAt: Date;
+  checksumSha256: string | null;
+  creationAt: Date;
+}): SourceDocumentRecord {
+  return {
+    id: row.id,
+    notificationId: row.notificationId,
+    title: row.title,
+    sourceUrl: row.sourceUrl,
+    storagePath: row.storagePath,
+    documentType: row.documentType,
+    fetchedAt: row.fetchedAt,
+    checksumSha256: row.checksumSha256,
+    createdAt: row.creationAt,
+  };
 }
 
 function toJsonSnapshot(value: unknown): Prisma.InputJsonValue {
@@ -295,7 +319,13 @@ export function createPrismaRecruitmentRepository(
       where: { id },
       include: notificationInclude,
     });
-    return found;
+    if (!found) {
+      return null;
+    }
+    return {
+      ...found,
+      sourceDocuments: found.sourceDocuments.map(toSourceDocumentRecord),
+    };
   }
 
   async function createNotification(
@@ -500,6 +530,9 @@ export function createPrismaRecruitmentRepository(
           storagePath: input.storagePath ?? null,
           documentType: input.documentType,
           checksumSha256: input.checksumSha256 ?? null,
+          extractionStatus: "pending",
+          extractionModel: "gemini-3.5-flash-lite",
+          extractionVersion: "extraction-v1",
         },
       });
 
@@ -514,7 +547,7 @@ export function createPrismaRecruitmentRepository(
         },
       });
 
-      return doc;
+      return toSourceDocumentRecord(doc);
     });
   }
 

@@ -17,8 +17,10 @@ import type {
   UserRecord,
 } from "../repositories/account.repository.js";
 import type { ProfileRepository } from "../repositories/profile.repository.js";
+import type { ReminderRepository } from "../repositories/reminder.repository.js";
 import type { TrackerRepository } from "../repositories/tracker.repository.js";
 import { toCandidateProfile } from "./profile.service.js";
+import { toReminderSubscription } from "./reminder.service.js";
 import { toTrackedExamDetail } from "./tracker.service.js";
 
 function toConsentEvent(event: ConsentEventRecord) {
@@ -109,13 +111,15 @@ export async function exportMyData(
   accounts: AccountRepository,
   profiles: ProfileRepository,
   tracker: TrackerRepository,
+  reminders: ReminderRepository | undefined,
   userId: string,
 ): Promise<DataExport> {
   const user = await accounts.ensureUser(userId);
-  const [consents, profile, exams] = await Promise.all([
+  const [consents, profile, exams, reminderSubscriptions] = await Promise.all([
     accounts.listConsents(userId),
     profiles.findByUserId(userId),
     tracker.listAllExamsForExport(userId),
+    reminders ? reminders.listSubscriptions(userId) : Promise.resolve([]),
   ]);
 
   return DataExportSchema.parse({
@@ -128,6 +132,7 @@ export async function exportMyData(
     consents: consents.map(toConsentEvent),
     profile: profile ? toCandidateProfile(profile) : null,
     trackedExams: exams.map(toTrackedExamDetail),
+    reminderSubscriptions: reminderSubscriptions.map(toReminderSubscription),
   });
 }
 

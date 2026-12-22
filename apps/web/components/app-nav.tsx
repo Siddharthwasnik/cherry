@@ -9,6 +9,7 @@ const navLinks = [
   { href: "/", label: "Overview" },
   { href: "/notifications", label: "Notifications" },
   { href: "/tracker", label: "Tracker" },
+  { href: "/planner", label: "Planner" },
   { href: "/profile", label: "Profile" },
   { href: "/account", label: "Account" },
   { href: "/admin/recruitment", label: "Admin" },

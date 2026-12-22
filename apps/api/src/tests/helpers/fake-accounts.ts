@@ -491,6 +491,35 @@ export function createFakeTracker(): {
         }
         return Promise.resolve(existing.syllabusItems);
       },
+      applySyllabusCompletionBatch(
+        userId: string,
+        examId: string,
+        syllabusItemIds: string[],
+      ) {
+        const existing = exams.get(examId);
+        if (!existing || existing.userId !== userId) {
+          return Promise.resolve({ updated: [], allItems: [] });
+        }
+        const now = new Date();
+        const updated: SyllabusItemRecord[] = [];
+        existing.syllabusItems = existing.syllabusItems.map((item) => {
+          if (!syllabusItemIds.includes(item.id)) {
+            return item;
+          }
+          const next: SyllabusItemRecord = {
+            ...item,
+            isCompleted: true,
+            completedAt: now,
+            updatedAt: now,
+          };
+          updated.push(next);
+          return next;
+        });
+        return Promise.resolve({
+          updated,
+          allItems: existing.syllabusItems,
+        });
+      },
     },
   };
 }

@@ -60,6 +60,69 @@ const EnvSchema = z.object({
   SUPABASE_JWT_ISSUER: z.url().optional(),
   SUPABASE_JWT_AUDIENCE: z.string().min(1).max(100).default("authenticated"),
   CORS_ORIGINS: z.string().optional(),
+  REMINDER_EMAIL_API_KEY: z.string().min(1).optional(),
+  REMINDER_EMAIL_FROM: z.string().min(1).optional(),
+  REMINDER_SCHEDULER_ENABLED: z.enum(["true", "false"]).default("true"),
+  REMINDER_SCHEDULER_INTERVAL_MS: z.coerce
+    .number()
+    .int()
+    .min(1000)
+    .max(3_600_000)
+    .default(60_000),
+  EXTRACTION_SCHEDULER_ENABLED: z.enum(["true", "false"]).default("false"),
+  EXTRACTION_SCHEDULER_INTERVAL_MS: z.coerce
+    .number()
+    .int()
+    .min(1000)
+    .max(86_400_000)
+    .default(60_000),
+  GEMINI_API_KEY: z.preprocess(
+    (value) =>
+      typeof value === "string" && value.trim() === "" ? undefined : value,
+    z.string().min(1).optional(),
+  ),
+  EXTRACTION_MODEL: z.string().min(1).max(100).default("gemini-3.5-flash-lite"),
+  EXTRACTION_PROMPT_VERSION: z.string().min(1).max(20).default("extraction-v1"),
+  EXTRACTION_DAILY_COST_CAP_CENTS: z.coerce.number().int().min(0).default(500),
+  EXTRACTION_MAX_RETRIES: z.coerce.number().int().min(0).max(3).default(3),
+  EXTRACTION_RETRY_MIN_DELAY_MS: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .max(86_400_000)
+    .default(30_000),
+  EXTRACTION_RETRY_MAX_DELAY_MS: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .max(86_400_000)
+    .default(86_400_000),
+  EXTRACTION_FETCH_TIMEOUT_MS: z.coerce
+    .number()
+    .int()
+    .min(1000)
+    .max(120_000)
+    .default(30_000),
+  EXTRACTION_CACHE_TTL_DAYS: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .max(365)
+    .default(7),
+  EXTRACTION_RATE_LIMIT_PER_MINUTE: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(600)
+    .default(10),
+  EXTRACTION_MAX_PROMPT_CHARS: z.coerce
+    .number()
+    .int()
+    .min(1000)
+    .max(200_000)
+    .default(32_000),
+  ALLOWED_HOSTS: z.string().optional(),
+  COST_PER_EXTRACTION_CENTS: z.string().optional(),
 });
 
 export type Env = z.infer<typeof EnvSchema> & {
@@ -120,6 +183,15 @@ export function parseEnv(source: NodeJS.ProcessEnv = process.env): Env {
   if (!issuer) {
     throw new Error(
       "Invalid environment configuration: SUPABASE_JWT_ISSUER is required (or set SUPABASE_URL to derive it)",
+    );
+  }
+
+  if (
+    Boolean(result.data.REMINDER_EMAIL_API_KEY) !==
+    Boolean(result.data.REMINDER_EMAIL_FROM)
+  ) {
+    throw new Error(
+      "Invalid environment configuration: REMINDER_EMAIL_API_KEY and REMINDER_EMAIL_FROM must be set together",
     );
   }
 

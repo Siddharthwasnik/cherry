@@ -49,28 +49,7 @@ Acceptance tests:
 - [ ] Each result explains which rule decided it.
 - [ ] Rule changes create a new version without altering past results' history.
 
-## Phase 4 – Reminders and calendar
-Build: reminders at 7, 3 and 1 day before apply-by dates, email or push delivery,
-`.ics` calendar export, scheduled job.
-
-Acceptance tests:
-- [ ] A reminder is sent exactly once per user, date and interval (no duplicates).
-- [ ] Reminders use the correct IST date.
-- [ ] A date revision updates or cancels pending reminders.
-- [ ] Users can turn reminders off per exam.
-- [ ] Exported `.ics` opens correctly in Google Calendar.
-
-## Phase 5 – Study planner
-Build: plan generated from exam date and remaining syllabus topics, daily task list,
-streaks, overlap view for topics shared across exams.
-
-Acceptance tests:
-- [ ] The plan covers all remaining topics before the exam date.
-- [ ] Completing topics updates the plan.
-- [ ] A passed exam date produces a clear message, not a broken plan.
-- [ ] Shared topics are counted once across exams.
-
-## Phase 6 – AI-assisted extraction
+## Phase 4 – Extraction
 Build: source fetcher (polite, cached), document storage, AI extraction to a strict
 schema, review queue, human approval, evidence recording.
 
@@ -82,13 +61,37 @@ Acceptance tests:
 - [ ] Model and prompt version are stored with each extraction.
 - [ ] A test set of real notifications is extracted with accuracy you have measured and recorded.
 
-## Phase 7 – Android app and widgets
-Build: Android app (sharing the same API), login, tracker view, push notifications,
-home-screen widgets (next deadline, today's topics, progress).
+## Phase 5 – Recommendations
+Build: recommended topics and daily tasks generated from exam date and remaining
+syllabus topics, with streaks and overlap view for topics shared across exams.
 
 Acceptance tests:
-- [ ] The app logs in and syncs with the same account as the web app.
-- [ ] Widgets update when data changes and show correct countdowns.
+- [ ] The recommendations cover all remaining topics before the exam date.
+- [ ] Completing a recommended topic updates the plan and marks it complete across
+  linked exams in a single action.
+- [ ] A passed exam date produces a clear message, not a broken plan.
+- [ ] Shared topics are counted once across exams, with overlap view showing the
+  topic once and all linked exams.
+
+## Phase 6 – Alerts
+Build: alert system for exam dates, revisions, and eligibility changes; push
+notifications; home-screen widget updates.
+
+Acceptance tests:
+- [ ] Alerts fire when a notification revision status changes.
+- [ ] Alerts fire when an exam date is added, revised, or cancelled.
+- [ ] Alerts respect user opt‑out per exam.
+- [ ] Alerts are delivered via push notification or in‑app message.
+- [ ] The app handles no‑network and expired‑login states gracefully.
+
+## Phase 7 – Study planner
+Build: study plan UI with daily task list, streaks, overlap view; sharing the same
+API as the web app; home-screen widget (next deadline, today's topics, progress).
+
+Acceptance tests:
+- [ ] The plan UI logs in and syncs with the same account as the web app.
+- [ ] The daily task list updates when syllabus items are completed.
+- [ ] The overlap view shows shared topics once with linked exams.
 - [ ] Push notifications arrive for reminders.
 - [ ] The app handles no-network and expired-login states gracefully.
 

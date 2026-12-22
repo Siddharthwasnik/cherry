@@ -1,0 +1,37 @@
+{
+  "sourceUrl": "https://www.example-college.edu/exams",
+  "captureDate": "2026-12-18",
+  "expectedDates": [
+    {
+      "label": "Exam start",
+      "dateType": "exam_date",
+      "dateValue": "2027-05-02",
+      "status": "expected",
+      "quote": "Examination commences from 02 May 2027",
+      "quotePage": 1,
+      "quoteLine": 3
+    },
+    {
+      "label": "Exam end",
+      "dateType": "exam_date",
+      "dateValue": "2027-05-11",
+      "status": "expected",
+      "quote": "Examination concludes on 11 May 2027",
+      "quotePage": 1,
+      "quoteLine": 5
+    },
+    {
+      "label": "Result declaration",
+      "dateType": "result_date",
+      "dateValue": "2027-06-30",
+      "status": "expected",
+      "quote": "Result Declaration: 30 June 2027",
+      "quotePage": 1,
+      "quoteLine": 7
+    }
+  ],
+  "mustNotExtract": [
+    "Time table", "Monday", "Wednesday", "Friday", "May 2027"
+  ],
+  "notes": "Examination schedule subject to change. Please verify on college website."
+}

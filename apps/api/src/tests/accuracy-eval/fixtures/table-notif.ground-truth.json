@@ -1,0 +1,38 @@
+﻿{
+  "sourceUrl": "https://www.some-university.edu.in/recruitment/notification.html",
+  "captureDate": "2026-12-20",
+  "expectedDates": [
+    {
+      "label": "Application start",
+      "dateType": "application_start",
+      "dateValue": "2027-01-01",
+      "status": "expected",
+      "quote": "Application start 01.01.2027",
+      "quotePage": 1,
+      "quoteLine": 13
+    },
+    {
+      "label": "Application end",
+      "dateType": "application_end",
+      "dateValue": "2026-12-31",
+      "status": "expected",
+      "quote": "Application end 31.12.2026",
+      "quotePage": 1,
+      "quoteLine": 13
+    },
+    {
+      "label": "Examination date",
+      "dateType": "exam_date",
+      "dateValue": "2027-03-15",
+      "status": "expected",
+      "quote": "Examination 15.03.2027",
+      "quotePage": 1,
+      "quoteLine": 14
+    }
+  ],
+  "mustNotExtract": [
+    "vacancy positions",
+    "various posts"
+  ],
+  "notes": "Dates extracted from table cells in the notification."
+}

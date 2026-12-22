@@ -1,0 +1,46 @@
+{
+  "sourceUrl": "https://www.university.ac.in/recruitment",
+  "captureDate": "2026-12-18",
+  "expectedDates": [
+    {
+      "label": "Application start",
+      "dateType": "application_start",
+      "dateValue": "2027-02-01",
+      "status": "announced",
+      "quote": "Application Start: 01 February 2027",
+      "quotePage": 1,
+      "quoteLine": 4
+    },
+    {
+      "label": "Application end",
+      "dateType": "application_end",
+      "dateValue": "2027-02-28",
+      "status": "announced",
+      "quote": "Application End: 28 February 2027",
+      "quotePage": 1,
+      "quoteLine": 6
+    },
+    {
+      "label": "Examination date",
+      "dateType": "exam_date",
+      "dateValue": "2027-03-15",
+      "status": "expected",
+      "quote": "Examination Date: 15 March 2027",
+      "quotePage": 1,
+      "quoteLine": 10
+    },
+    {
+      "label": "Result declaration",
+      "dateType": "result_date",
+      "dateValue": "2027-04-30",
+      "status": "expected",
+      "quote": "Result Declaration: 30 April 2027",
+      "quotePage": 1,
+      "quoteLine": 13
+    }
+  ],
+  "mustNotExtract": [
+    "first class", "NET qualification", "Government Order No. 1501", "cumulative"
+  ],
+  "notes": "Age relaxations: SC/ST - 5 years, PwBD - 10 years, SC + PwBD - additional 2 years. All dates subject to change."
+}

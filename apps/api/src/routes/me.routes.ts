@@ -10,6 +10,7 @@ import {
   ListExamsQuerySchema,
   MeResponseSchema,
   ProfileResponseSchema,
+  StudyPlanResponseSchema,
   SyllabusMutationResponseSchema,
   TrackedExamDateResponseSchema,
   TrackedExamListResponseSchema,
@@ -17,7 +18,10 @@ import {
   UpdateSyllabusItemSchema,
   UpdateTrackedExamDateSchema,
   UpdateTrackedExamSchema,
+  UpdateStudyPlanTaskResponseSchema,
+  UpdateStudyPlanTaskSchema,
   WithdrawConsentResponseSchema,
+  normalizeTopicTitle,
 } from "@cherry/shared";
 import { Router, type RequestHandler } from "express";
 import {
@@ -27,6 +31,7 @@ import {
   requirePermanentAccount,
 } from "../auth/middleware.js";
 import type { TokenVerifier } from "../auth/token-verifier.js";
+import { notFoundError } from "../errors/api-error.js";
 import {
   parseRequestBody,
   parseRequestQuery,
@@ -34,6 +39,7 @@ import {
 } from "../http/validation.js";
 import type { AccountRepository } from "../repositories/account.repository.js";
 import type { ProfileRepository } from "../repositories/profile.repository.js";
+import type { ReminderRepository } from "../repositories/reminder.repository.js";
 import type { TrackerRepository } from "../repositories/tracker.repository.js";
 import {
   deleteMyAccount,
@@ -56,12 +62,16 @@ import {
   updateTrackedExam,
   updateTrackedExamDate,
 } from "../services/tracker.service.js";
+import {
+  buildStudyPlan,
+} from "../services/study-planner.service.js";
 
 export interface MeRouterDependencies {
   auth: TokenVerifier;
   accounts: AccountRepository;
   profiles?: ProfileRepository | undefined;
   tracker?: TrackerRepository | undefined;
+  reminders?: ReminderRepository | undefined;
   consentLimiter: RequestHandler;
   exportLimiter?: RequestHandler | undefined;
   deleteLimiter?: RequestHandler | undefined;
@@ -72,6 +82,7 @@ export function meRouter({
   accounts,
   profiles,
   tracker,
+  reminders,
   consentLimiter,
   exportLimiter,
   deleteLimiter,
@@ -312,9 +323,96 @@ export function meRouter({
           accounts,
           profiles,
           tracker,
+          reminders,
           token.userId,
         );
         res.status(200).json(DataExportSchema.parse(result));
+      },
+    );
+  }
+
+  // Study plan routes
+  if (tracker) {
+    router.get(
+      "/study-plan",
+      requireConfirmedEmail,
+      async (_req, res) => {
+        const token = requireAuthenticatedToken(res);
+        const result = await buildStudyPlan(tracker, accounts, token.userId);
+        res.status(200).json(StudyPlanResponseSchema.parse(result));
+      },
+    );
+
+    router.patch(
+      "/study-plan/tasks/:taskId",
+      requireConfirmedEmail,
+      async (req, res) => {
+        const token = requireAuthenticatedToken(res);
+        const taskId = parseUuidParam(req.params.taskId, "taskId");
+        const { isCompleted } = parseRequestBody(
+          UpdateStudyPlanTaskSchema,
+          req.body,
+        );
+
+        const allExams = await tracker.listAllExamsForExport(token.userId);
+        const targetItem = allExams
+          .flatMap((exam) => exam.syllabusItems)
+          .find((item) => item.id === taskId);
+
+        if (!targetItem) {
+          throw notFoundError("Syllabus task not found");
+        }
+
+        // Completing a topic marks every linked syllabus item across exams
+        // that share the same normalized topic title, in a single action.
+        const topicKey = normalizeTopicTitle(targetItem.title);
+        const linkedByExam = new Map<string, string[]>();
+
+        for (const exam of allExams) {
+          const linkedIds = exam.syllabusItems
+            .filter(
+              (item) => normalizeTopicTitle(item.title) === topicKey,
+            )
+            .filter((item) => item.isCompleted !== isCompleted)
+            .map((item) => item.id);
+
+          if (linkedIds.length > 0) {
+            linkedByExam.set(exam.id, linkedIds);
+          }
+        }
+
+        for (const [examId, itemIds] of linkedByExam) {
+          if (isCompleted) {
+            await tracker.applySyllabusCompletionBatch(
+              token.userId,
+              examId,
+              itemIds,
+            );
+          } else {
+            for (const itemId of itemIds) {
+              await tracker.updateSyllabusItem(
+                token.userId,
+                examId,
+                itemId,
+                { isCompleted: false },
+              );
+            }
+          }
+        }
+
+        // Rebuild the plan after completion
+        const studyPlanResult = await buildStudyPlan(
+          tracker,
+          accounts,
+          token.userId,
+        );
+
+        res.status(200).json(
+          UpdateStudyPlanTaskResponseSchema.parse({
+            updated: true,
+            studyPlan: studyPlanResult,
+          }),
+        );
       },
     );
   }

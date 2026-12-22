@@ -25,12 +25,19 @@ import {
   NotificationResponseSchema,
   OrganisationListResponseSchema,
   ProfileResponseSchema,
+  ReminderSubscriptionListResponseSchema,
+  ReminderSubscriptionResponseSchema,
+  ReminderSubscriptionStateResponseSchema,
   ReviseNotificationSchema,
+  StudyPlanResponseSchema,
   SyllabusMutationResponseSchema,
   TrackedExamDateResponseSchema,
   TrackedExamListResponseSchema,
   TrackedExamResponseSchema,
+  UpdateReminderSubscriptionSchema,
   UpdateSyllabusItemSchema,
+  UpdateStudyPlanTaskResponseSchema,
+  UpdateStudyPlanTaskSchema,
   UpdateTrackedExamSchema,
   WithdrawConsentResponseSchema,
   type CandidateProfilePatch,
@@ -56,13 +63,20 @@ import {
   type NotificationSummary,
   type Organisation,
   type ProfileResponse,
+  type ReminderSubscriptionListResponse,
+  type ReminderSubscriptionResponse,
+  type ReminderSubscriptionStateResponse,
   type ReviseNotification,
   type SyllabusMutationResponse,
+  type StudyPlanResponse,
   type TrackedExamDateResponse,
   type TrackedExamListResponse,
   type TrackedExamResponse,
   type TrackedExamStatus,
+  type UpdateReminderSubscription,
   type UpdateSyllabusItem,
+  type UpdateStudyPlanTask,
+  type UpdateStudyPlanTaskResponse,
   type UpdateTrackedExam,
   type WithdrawConsentResponse,
 } from "@cherry/shared";
@@ -591,5 +605,64 @@ export function adminCreateEligibilityRuleVersion(
     `/admin/notifications/${notificationId}/eligibility-rules`,
     EligibilityRuleVersionResponseSchema,
     { method: "POST", token, body },
+  );
+}
+
+export function fetchReminderSubscription(
+  token: string,
+  examId: string,
+): Promise<ReminderSubscriptionStateResponse> {
+  return apiRequest(
+    `/reminders/subscriptions/${examId}`,
+    ReminderSubscriptionStateResponseSchema,
+    { token },
+  );
+}
+
+export function listReminderSubscriptions(
+  token: string,
+): Promise<ReminderSubscriptionListResponse> {
+  return apiRequest(
+    "/reminders/subscriptions",
+    ReminderSubscriptionListResponseSchema,
+    { token },
+  );
+}
+
+export function updateReminderSubscription(
+  token: string,
+  examId: string,
+  input: UpdateReminderSubscription,
+): Promise<ReminderSubscriptionResponse> {
+  const body = UpdateReminderSubscriptionSchema.parse(input);
+  return apiRequest(
+    `/reminders/subscriptions/${examId}`,
+    ReminderSubscriptionResponseSchema,
+    { method: "PUT", token, body },
+  );
+}
+
+export function notificationCalendarUrl(notificationId: string): string {
+  return `${apiBaseUrl()}/recruitment/notifications/${notificationId}/calendar.ics`;
+}
+
+export function fetchStudyPlan(token: string): Promise<StudyPlanResponse> {
+  return apiRequest("/me/study-plan", StudyPlanResponseSchema, { token });
+}
+
+export function updateStudyPlanTask(
+  token: string,
+  taskId: string,
+  input: UpdateStudyPlanTask,
+): Promise<UpdateStudyPlanTaskResponse> {
+  const body = UpdateStudyPlanTaskSchema.parse(input);
+  return apiRequest(
+    `/me/study-plan/tasks/${taskId}`,
+    UpdateStudyPlanTaskResponseSchema,
+    {
+      method: "PATCH",
+      token,
+      body,
+    },
   );
 }

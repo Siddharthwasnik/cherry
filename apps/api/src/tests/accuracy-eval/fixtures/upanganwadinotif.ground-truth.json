@@ -1,0 +1,46 @@
+{
+  "sourceUrl": "https://upanganwadibharti.in/",
+  "captureDate": "2026-12-22",
+  "expectedDates": [
+    {
+      "label": "Application start",
+      "dateType": "application_start",
+      "dateValue": "2027-01-15",
+      "status": "announced",
+      "quote": "Application Start: 15 January 2027",
+      "quotePage": 1,
+      "quoteLine": 4
+    },
+    {
+      "label": "Application end",
+      "dateType": "application_end",
+      "dateValue": "2027-02-15",
+      "status": "announced",
+      "quote": "Application End: 15 February 2027",
+      "quotePage": 1,
+      "quoteLine": 6
+    },
+    {
+      "label": "Examination date",
+      "dateType": "exam_date",
+      "dateValue": "2027-03-20",
+      "status": "expected",
+      "quote": "Examination Date: 20 March 2027",
+      "quotePage": 1,
+      "quoteLine": 8
+    },
+    {
+      "label": "Result declaration",
+      "dateType": "result_date",
+      "dateValue": "2027-04-30",
+      "status": "expected",
+      "quote": "Result Declaration: 30 April 2027",
+      "quotePage": 1,
+      "quoteLine": 11
+    }
+  ],
+  "mustNotExtract": [
+    "50%", "SSC or HSC", "relaxation for reserved categories"
+  ],
+  "notes": "All dates are subject to change. Please check the government website for updates."
+}

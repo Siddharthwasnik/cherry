@@ -227,7 +227,75 @@ account. Creating a rule version writes an `audit_logs` row
   than or equal to `maxAgeYears` when both are set, and duplicate category
   relaxations are rejected.
 
+## Phase 4 Endpoints (Reminders and Calendar)
+
+Shared contracts live in `packages/shared/src/reminders.ts`
+(`ReminderSchema`, `ReminderSubscriptionSchema`,
+`ReminderSubscriptionResponseSchema`, `ReminderSubscriptionStateResponseSchema`,
+`ReminderSubscriptionListResponseSchema`, `UpdateReminderSubscriptionSchema`).
+All date-only fields (`deadlineDate`, `scheduledFor`) are `YYYY-MM-DD` values in
+IST (`Asia/Kolkata`); timestamps are ISO-8601 UTC. Reminder schedules are
+derived from the notification's current revision `application_end` date for
+the subscribed exam: 7, 3, and 1 day before the deadline, skipping schedule
+dates that are already in the past (IST). Each reminder snapshots
+`dateStatus`; `expected` dates are always labeled `Expected (Estimate)`.
+
+Delivery is exactly once per `(user, notification, deadlineDate, intervalDays)`
+using the `reminders` uniqueness key and `reminder_deliveries` unique
+`(reminderId, channel)` row. Sent and failed reminders are never resent. The
+API process runs an in-process scheduler when `REMINDER_SCHEDULER_ENABLED` is
+`true` and both `REMINDER_EMAIL_API_KEY` and `REMINDER_EMAIL_FROM` are set; it
+claims due reminders (`status = 'pending'`, `scheduledFor <= today`) and sends
+through the Resend HTTP API. Provider failures are recorded with a sanitized
+error message (never containing the recipient email or credentials) and are
+not automatically retried. Logs do not include recipient emails, profile
+fields, or message bodies.
+
+### Public calendar endpoint
+
+- `GET /api/v1/recruitment/notifications/:notificationId/calendar.ics` —
+  public, unauthenticated RFC 5545 `.ics` download
+  (`Content-Type: text/calendar; charset=utf-8`,
+  `Content-Disposition: attachment`). Includes all dates with values from the
+  notification's current revision as all-day `VALUE=DATE` events with
+  deterministic `UID`s, CRLF line endings and 75-octet line folding. Expected
+  dates are labeled `Expected (Estimate)` in the summary/description. Returns
+  a valid empty calendar when no dates exist and `404` for an unknown or
+  malformed notification ID.
+
+### Authenticated reminder endpoints
+
+All `/api/v1/reminders/*` endpoints require a valid Supabase Bearer JWT, a
+permanent account, and `email_verified: true`. Responses are validated with the
+shared reminder schemas.
+
+- `GET /api/v1/reminders/subscriptions` — list the caller's reminder
+  subscriptions with their reminders (`ReminderSubscriptionListResponseSchema`).
+- `GET /api/v1/reminders/subscriptions/:examId` — get the caller's subscription
+  state for an exam (`ReminderSubscriptionStateResponseSchema`; `subscription`
+  is `null` when never configured). Unknown exam IDs return `404`.
+- `PUT /api/v1/reminders/subscriptions/:examId` — create or update a
+  per-exam subscription (`UpdateReminderSubscriptionSchema`: `{ enabled,
+  recipientEmail }`; email is trimmed/lowercased and validated) and immediately
+  reconcile reminders for that exam (`ReminderSubscriptionResponseSchema`).
+  Disabling cancels pending reminders; re-enabling schedules future reminders.
+  Unknown exam IDs return `404`.
+- `GET /api/v1/reminders/calendar.ics` — RFC 5545 `.ics` download of future
+  deduplicated application deadlines across the caller's enabled
+  subscriptions (`Content-Type: text/calendar; charset=utf-8`,
+  `Cache-Control: private, no-store`). Expected deadlines are labeled as
+  estimates. Returns a valid empty calendar when no future deadlines exist.
+
+Admin mutations that change notification revisions or recruitment dates
+(`POST /api/v1/admin/notifications/:notificationId/revisions`,
+`POST .../dates`, and `POST .../dates/:dateId/verify`) trigger reconciliation
+for all subscriptions to the notification's exam: stale pending reminders for
+superseded revisions/dates are cancelled and new reminders are created for the
+current revision's application-end date. Re-enabling a subscription also
+revives future cancelled reminders for current dates without resending already
+sent or failed ones.
+
 ## Future endpoints
 
-Reminders, study planner, and extraction endpoints will be added
-and documented here as each later phase is implemented.
+Study planner and extraction endpoints will be added and documented here as
+each later phase is implemented.
