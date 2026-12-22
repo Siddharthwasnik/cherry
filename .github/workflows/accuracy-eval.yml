@@ -1,0 +1,61 @@
+name: Accuracy Evaluation — Phase 6
+
+on:
+  schedule:
+    # Run daily at 2 AM UTC
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+    # Allow manual trigger
+    inputs:
+      runLive:
+        description: 'Run live mode (requires GEMINI_API_KEY set)'
+        default: 'false'
+        required: false
+        type: boolean
+
+jobs:
+  accuracy-evaluation:
+    runs-on: ubuntu-latest
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      LIVE_EVAL: ${{ inputs.runLive && '1' || '0' }}
+      RUN_LIVE_EXTRACTION_EVAL: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run accuracy evaluation
+        run: |
+          if [ "$LIVE_EVAL" = "1" ]; then
+            echo "Running LIVE accuracy evaluation..."
+            npm run accuracy:eval
+          else
+            echo "Running OFFLINE accuracy evaluation (no AI cost)..."
+            npm run accuracy:eval
+          fi
+
+      - name: Upload evaluation results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: accuracy-eval-results-${{ github.sha }}
+          path: |
+            apps/api/src/tests/accuracy-eval/fixtures/*.html
+            apps/api/src/tests/accuracy-eval/fixtures/*.ground-truth.json
+
+      - name: Fail on accuracy gate
+        if: failure()
+        run: |
+          echo "Accuracy evaluation failed — check logs for details"
+          echo "Precision/Recall/F1 may be below 90% threshold"
+          echo "Consider switching model: gemini-3.8-flash (2¢) if gemini-3.5-flash-lite below 90%"
+          exit 1
+        working-directory: .
