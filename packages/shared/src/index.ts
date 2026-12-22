@@ -5,5 +5,8 @@ export * from "./errors.js";
 export * from "./export.js";
 export * from "./health.js";
 export * from "./profile.js";
+export * from "./recommendations.js";
 export * from "./recruitment.js";
+export * from "./reminders.js";
+export * from "./study-planner.js";
 export * from "./tracker.js";
