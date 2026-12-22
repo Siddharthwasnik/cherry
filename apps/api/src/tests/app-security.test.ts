@@ -120,10 +120,19 @@ describe("rate limiting in the app", () => {
       config: { rateLimits: { global: { limit: 2, windowMs: 60_000 } } },
     });
 
-    expect((await request(app).get("/api/v1/health")).status).toBe(200);
-    expect((await request(app).get("/api/v1/health")).status).toBe(200);
+    const first = await request(app)
+      .get("/api/v1/me")
+      .set("Authorization", `Bearer ${token}`);
+    const second = await request(app)
+      .get("/api/v1/me")
+      .set("Authorization", `Bearer ${token}`);
 
-    const limited = await request(app).get("/api/v1/health");
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+
+    const limited = await request(app)
+      .get("/api/v1/me")
+      .set("Authorization", `Bearer ${token}`);
     const body: unknown = limited.body;
 
     expect(limited.status).toBe(429);
@@ -132,6 +141,17 @@ describe("rate limiting in the app", () => {
       error: { code: "RATE_LIMITED", message: "Too many requests" },
     });
     expect(limited.headers["ratelimit"]).toBeDefined();
+  });
+
+  it("does not apply the global limiter to health checks", async () => {
+    const { app } = createTestApp({
+      config: { rateLimits: { global: { limit: 1, windowMs: 60_000 } } },
+    });
+
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const response = await request(app).get("/api/v1/health");
+      expect(response.status).toBe(200);
+    }
   });
 
   it("applies the stricter consent limiter to consent mutations", async () => {

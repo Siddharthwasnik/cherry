@@ -84,9 +84,11 @@ export function createApp(dependencies: AppDependencies) {
   app.use(helmet());
   app.use(cors(createCorsOptions(config.corsOrigins)));
   app.use(requestLogger);
+  // Health checks (including Render's platform health checker) must not be
+  // subject to the global API rate limit.
+  app.use("/api/v1", healthRouter(health));
   app.use(limiters.global);
   app.use(express.json({ limit: "100kb" }));
-  app.use("/api/v1", healthRouter(health));
   app.use(
     "/api/v1/me",
     meRouter({
