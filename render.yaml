@@ -6,7 +6,7 @@ services:
     region: singapore
     branch: main
     autoDeployTrigger: commit
-    buildCommand: npm ci && npm run build:shared && npm run db:generate && npm run build --workspace @cherry/api
+    buildCommand: npm ci --include=dev && npm run build:shared && npm run db:generate && npm run build --workspace @cherry/api
     startCommand: npm run start --workspace @cherry/api
     healthCheckPath: /api/v1/health
     envVars:
