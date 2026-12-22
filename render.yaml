@@ -1,0 +1,64 @@
+services:
+  - type: web
+    name: cherry-api
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    autoDeployTrigger: commit
+    buildCommand: npm ci && npm run build:shared && npm run db:generate && npm run build --workspace @cherry/api
+    startCommand: npm run start --workspace @cherry/api
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "true"
+      - key: CLIENT_URL
+        value: https://cherry-seven-blue.vercel.app
+      - key: CORS_ORIGINS
+        value: https://cherry-seven-blue.vercel.app,https://cherry-siddharthwasnik2003-gmailcoms-projects.vercel.app
+      - key: SUPABASE_URL
+        value: https://kctsdobkjvtyvpvwnlll.supabase.co
+      - key: SUPABASE_JWKS_URL
+        value: https://kctsdobkjvtyvpvwnlll.supabase.co/auth/v1/.well-known/jwks.json
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: EXTRACTION_SCHEDULER_ENABLED
+        value: "true"
+      - key: EXTRACTION_SCHEDULER_INTERVAL_MS
+        value: "60000"
+      - key: EXTRACTION_MODEL
+        value: gemini-3.5-flash-lite
+      - key: EXTRACTION_PROMPT_VERSION
+        value: extraction-v1
+      - key: EXTRACTION_DAILY_COST_CAP_CENTS
+        value: "500"
+      - key: EXTRACTION_MAX_RETRIES
+        value: "3"
+      - key: EXTRACTION_RETRY_MIN_DELAY_MS
+        value: "30000"
+      - key: EXTRACTION_RETRY_MAX_DELAY_MS
+        value: "86400000"
+      - key: EXTRACTION_FETCH_TIMEOUT_MS
+        value: "30000"
+      - key: EXTRACTION_CACHE_TTL_DAYS
+        value: "7"
+      - key: EXTRACTION_RATE_LIMIT_PER_MINUTE
+        value: "10"
+      - key: EXTRACTION_MAX_PROMPT_CHARS
+        value: "32000"
+      - key: ALLOWED_HOSTS
+        value: upsc.gov.in,rbse.nic.in,mpbse.nic.in,cbse.nic.in,isro.gov.in,biherboardonline.com,tbsel.org,pseb.ac.in,upmsp.edu.in
+      - key: COST_PER_EXTRACTION_CENTS
+        value: '{"gemini-3.5-flash-lite": 1, "gemini-3.8-flash": 2, "default": 1}'
+      - key: REMINDER_SCHEDULER_ENABLED
+        value: "true"
+      - key: REMINDER_SCHEDULER_INTERVAL_MS
+        value: "60000"
