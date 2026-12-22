@@ -498,8 +498,22 @@ describe("DataExportSchema", () => {
       consents: [],
       profile: null,
       trackedExams: [],
+      reminderSubscriptions: [],
     });
 
     expect(result.success).toBe(true);
+  });
+
+  it("requires reminderSubscriptions in exports", () => {
+    const result = DataExportSchema.safeParse({
+      formatVersion: "1",
+      exportedAt: "2026-12-19T10:00:00.000Z",
+      user: { id: userId, email: null },
+      consents: [],
+      profile: null,
+      trackedExams: [],
+    });
+
+    expect(result.success).toBe(false);
   });
 });

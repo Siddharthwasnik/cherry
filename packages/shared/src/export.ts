@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ConsentEventSchema } from "./consents.js";
 import { CandidateProfileSchema } from "./profile.js";
+import { ReminderSubscriptionSchema } from "./reminders.js";
 import { TrackedExamDetailSchema } from "./tracker.js";
 
 export const DataExportSchema = z
@@ -16,6 +17,7 @@ export const DataExportSchema = z
     consents: z.array(ConsentEventSchema),
     profile: CandidateProfileSchema.nullable(),
     trackedExams: z.array(TrackedExamDetailSchema),
+    reminderSubscriptions: z.array(ReminderSubscriptionSchema),
   })
   .strict();
 
