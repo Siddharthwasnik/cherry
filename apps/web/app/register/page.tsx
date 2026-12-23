@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 
 export default function RegisterPage() {
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -29,7 +31,7 @@ export default function RegisterPage() {
 
     setLoading(true);
     try {
-      const { error: authError } = await client.auth.signUp({
+      const { data, error: authError } = await client.auth.signUp({
         email: email.trim(),
         password,
         options: {
@@ -38,6 +40,11 @@ export default function RegisterPage() {
       });
       if (authError) {
         setError(authError.message);
+        return;
+      }
+      if (data.session) {
+        // Email confirmation is disabled, so Supabase signs the user in on signup.
+        router.push("/tracker");
         return;
       }
       setSubmitted(true);
